@@ -144,24 +144,36 @@ function CounterCard({ counter, onIncrement, onDecrement, onReset, onEdit, onDel
             </p>
           )}
         </div>
-        <div style={{ display: 'flex', gap: '0.2rem', flexShrink: 0 }}>
-          <button onClick={onEdit} style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '2px' }} title="Edit">
-            <Edit2 size={15} />
+        <div style={{ display: 'flex', gap: '0.25rem', flexShrink: 0 }}>
+          <button
+            type="button"
+            onClick={onEdit}
+            aria-label={`Edit ${counter.name}`}
+            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border-color)', borderRadius: '10px', color: 'var(--text-secondary)', cursor: 'pointer', width: '40px', height: '40px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+            title="Edit"
+          >
+            <Edit2 size={16} aria-hidden="true" />
           </button>
-          <button onClick={onDelete} style={{ background: 'transparent', border: 'none', color: 'var(--danger)', cursor: 'pointer', padding: '2px' }} title="Hapus">
-            <Trash2 size={15} />
+          <button
+            type="button"
+            onClick={onDelete}
+            aria-label={`Hapus ${counter.name}`}
+            style={{ background: 'rgba(244,63,94,0.08)', border: '1px solid rgba(244,63,94,0.2)', borderRadius: '10px', color: 'var(--danger)', cursor: 'pointer', width: '40px', height: '40px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+            title="Hapus"
+          >
+            <Trash2 size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
 
       {/* Info badges */}
       <div style={{ display: 'flex', gap: '0.35rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-        <span style={{ fontSize: '0.7rem', background: `${counter.color}15`, color: counter.color, padding: '0.15rem 0.5rem', borderRadius: '99px', fontWeight: 600 }}>
+        <span style={{ fontSize: '0.72rem', background: `${counter.color}22`, color: counter.color, padding: '0.2rem 0.6rem', borderRadius: '99px', fontWeight: 600 }}>
           +{counter.step || 1} per klik
         </span>
         {counter.target && (
-          <span style={{ fontSize: '0.7rem', background: isComplete ? '#dcfce7' : '#fef3c7', color: isComplete ? '#065f46' : '#92400e', padding: '0.15rem 0.5rem', borderRadius: '99px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-            <Target size={10} /> Target: {counter.target}
+          <span style={{ fontSize: '0.72rem', background: isComplete ? 'rgba(16, 185, 129, 0.16)' : 'rgba(245, 158, 11, 0.16)', color: isComplete ? '#34d399' : '#fbbf24', border: `1px solid ${isComplete ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 158, 11, 0.3)'}`, padding: '0.2rem 0.6rem', borderRadius: '99px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <Target size={11} aria-hidden="true" /> Target: {counter.target}
           </span>
         )}
       </div>

@@ -738,9 +738,8 @@ OUTPUT: Hanya SUPER PROMPT final dalam satu paragraf padat bahasa Inggris, siap 
 
       {/* Error */}
       {error && (
-        <div className="card" style={{
+        <div className="card card-danger" style={{
           borderLeft: '4px solid var(--danger)',
-          background: '#fef2f2',
           marginBottom: '1.5rem',
           display: 'flex',
           alignItems: 'flex-start',
@@ -748,7 +747,7 @@ OUTPUT: Hanya SUPER PROMPT final dalam satu paragraf padat bahasa Inggris, siap 
           padding: '1rem 1.25rem',
         }}>
           <AlertTriangle size={20} color="var(--danger)" style={{ flexShrink: 0, marginTop: '2px' }} />
-          <div style={{ fontSize: '0.9rem', color: '#991b1b' }}>{error}</div>
+          <div style={{ fontSize: '0.9rem', color: '#fca5a5' }}>{error}</div>
         </div>
       )}
 

@@ -1,6 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Play, Square, Timer } from 'lucide-react';
+import { Play, Square, Timer, RotateCcw, CheckCircle2, Circle, Bell, Plus } from 'lucide-react';
 import useAppStore from '../store/useAppStore';
+
+const POMODORO_PRESETS = [
+  { id: 'focus', label: 'Fokus 25m', seconds: 25 * 60 },
+  { id: 'short', label: 'Istirahat 5m', seconds: 5 * 60 },
+  { id: 'long', label: 'Panjang 15m', seconds: 15 * 60 },
+];
 
 export default function DailyPlanner() {
   const { 
@@ -12,28 +18,38 @@ export default function DailyPlanner() {
   } = useAppStore();
 
   const [newTask, setNewTask] = useState('');
-  
+  const [presetId, setPresetId] = useState('focus');
+
   // Pomodoro State
   const [timeLeft, setTimeLeft] = useState(25 * 60);
   const [isActive, setIsActive] = useState(false);
 
   useEffect(() => {
-    let interval = null;
-    if (isActive && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft(time => time - 1);
-      }, 1000);
-    } else if (timeLeft === 0 && isActive) {
-      setIsActive(false);
-      alert('Sesi Pomodoro selesai! Istirahatlah 5 menit.');
-    }
+    if (!isActive) return;
+    const interval = setInterval(() => {
+      setTimeLeft(time => {
+        if (time <= 1) {
+          setIsActive(false);
+          setTimeout(() => alert('Sesi Pomodoro selesai! Istirahatlah 5 menit.'), 0);
+          return 0;
+        }
+        return time - 1;
+      });
+    }, 1000);
     return () => clearInterval(interval);
-  }, [isActive, timeLeft]);
+  }, [isActive]);
+
+  const selectPreset = (preset) => {
+    setIsActive(false);
+    setPresetId(preset.id);
+    setTimeLeft(preset.seconds);
+  };
 
   const toggleTimer = () => setIsActive(!isActive);
   const resetTimer = () => {
+    const activePreset = POMODORO_PRESETS.find((p) => p.id === presetId) || POMODORO_PRESETS[0];
     setIsActive(false);
-    setTimeLeft(25 * 60);
+    setTimeLeft(activePreset.seconds);
   };
 
   const formatTime = (seconds) => {
@@ -96,87 +112,118 @@ export default function DailyPlanner() {
   };
 
   return (
-    <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-      <h1 style={{ marginBottom: '2rem' }}>Jadwal Harian & Fokus</h1>
-      
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
-        
-        {/* Pomodoro Timer */}
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3rem 1rem' }}>
-          <Timer size={48} color="var(--primary)" style={{ marginBottom: '1rem' }} />
-          <h2 style={{ fontSize: '3rem', fontWeight: 'bold', marginBottom: '1.5rem', fontFamily: 'monospace' }}>
+    <div style={{ maxWidth: '920px', margin: '0 auto' }}>
+      <header style={{ marginBottom: '1.5rem' }}>
+        <h1 style={{ fontSize: 'clamp(1.5rem, 4vw, 2rem)', marginBottom: '0.35rem' }}>Jadwal Harian & Fokus</h1>
+        <p style={{ margin: 0, fontSize: '0.9rem' }}>Kombinasikan sesi fokus Pomodoro dengan daftar prioritas hari ini.</p>
+      </header>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '1.25rem' }}>
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '1.75rem 1.25rem' }}>
+          <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {POMODORO_PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => selectPreset(p)}
+                style={{
+                  padding: '0.45rem 0.85rem',
+                  minHeight: '38px',
+                  borderRadius: '99px',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  background: presetId === p.id ? 'var(--primary-light)' : 'rgba(255,255,255,0.04)',
+                  color: presetId === p.id ? '#a5b4fc' : 'var(--text-secondary)',
+                  border: `1px solid ${presetId === p.id ? 'var(--primary)' : 'var(--border-color)'}`,
+                }}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          <Timer size={38} color="var(--primary)" style={{ marginBottom: '0.75rem' }} aria-hidden="true" />
+          <h2 style={{ fontSize: 'clamp(2.75rem, 8vw, 3.5rem)', fontWeight: 800, marginBottom: '1.5rem', fontFamily: "'Geist Mono', monospace", fontVariantNumeric: 'tabular-nums' }}>
             {formatTime(timeLeft)}
           </h2>
-          <div style={{ display: 'flex', gap: '1rem' }}>
-            <button className="btn btn-primary" onClick={toggleTimer} style={{ width: '130px' }}>
-              {isActive ? <><Square size={18} /> Jeda</> : <><Play size={18} /> Mulai</>}
+
+          <div style={{ display: 'flex', gap: '0.75rem', width: '100%', maxWidth: '280px' }}>
+            <button type="button" className="btn btn-primary" onClick={toggleTimer} style={{ flex: 1, minHeight: '48px' }}>
+              {isActive ? <><Square size={17} aria-hidden="true" /> Jeda</> : <><Play size={17} aria-hidden="true" /> Mulai</>}
             </button>
-            <button className="btn btn-secondary" onClick={resetTimer}>
-              Reset
+            <button type="button" className="btn btn-secondary" onClick={resetTimer} aria-label="Reset timer" style={{ minHeight: '48px', padding: '0 1rem' }}>
+              <RotateCcw size={17} aria-hidden="true" />
             </button>
           </div>
-          <p style={{ marginTop: '1.5rem', color: 'var(--text-secondary)', fontSize: '0.875rem', textAlign: 'center' }}>
-            25 menit fokus penuh. Tanpa gangguan.
+          <p style={{ marginTop: '1.25rem', color: 'var(--text-secondary)', fontSize: '0.84rem', textAlign: 'center' }}>
+            Fokus penuh tanpa distraksi.
           </p>
         </div>
 
-        {/* Daily Tasks */}
         <div className="card">
-          <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem' }}>Prioritas Hari Ini</h2>
-          
+          <h2 style={{ fontSize: '1.15rem', marginBottom: '1rem' }}>Prioritas Hari Ini ({todayTasks.length})</h2>
+
           <form onSubmit={handleAddTask} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-            <input 
-              type="text" 
-              className="input-field" 
-              placeholder="Apa yang harus diselesaikan?" 
+            <input
+              type="text"
+              className="input-field"
+              placeholder="Apa yang harus diselesaikan?"
+              aria-label="Tambah tugas hari ini"
               value={newTask}
               onChange={(e) => setNewTask(e.target.value)}
             />
-            <button type="submit" className="btn btn-primary">Tambah</button>
+            <button type="submit" className="btn btn-primary" aria-label="Tambah tugas" style={{ minHeight: '46px', padding: '0 1rem', flexShrink: 0 }}>
+              <Plus size={18} aria-hidden="true" />
+            </button>
           </form>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '300px', overflowY: 'auto' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', maxHeight: '360px', overflowY: 'auto' }}>
             {todayTasks.length === 0 ? (
-              <p style={{ color: 'var(--text-secondary)', textAlign: 'center', padding: '1rem 0' }}>Jadwal Anda kosong.</p>
+              <p style={{ color: 'var(--text-secondary)', textAlign: 'center', padding: '1.5rem 0', fontSize: '0.88rem' }}>Jadwal hari ini masih kosong.</p>
             ) : (
               todayTasks.map(task => {
                 const isCompleted = !!task.data?.completed;
                 return (
-                  <div 
+                  <button
                     key={task.id}
-                    style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
+                    type="button"
+                    onClick={() => toggleTask(task.id, isCompleted, task.data?.todo || task.title)}
+                    aria-pressed={isCompleted}
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
                       gap: '0.75rem',
-                      padding: '0.75rem',
-                      backgroundColor: 'var(--bg-main)',
-                      borderRadius: '8px',
-                      opacity: isCompleted ? 0.6 : 1
+                      padding: '0.75rem 0.9rem',
+                      minHeight: '52px',
+                      backgroundColor: isCompleted ? 'rgba(99, 102, 241, 0.1)' : 'rgba(10, 13, 24, 0.75)',
+                      border: '1px solid var(--border-color)',
+                      borderRadius: '12px',
+                      opacity: isCompleted ? 0.68 : 1,
+                      textAlign: 'left',
                     }}
                   >
-                    <input 
-                      type="checkbox" 
-                      checked={isCompleted} 
-                      onChange={() => toggleTask(task.id, isCompleted, task.data?.todo || task.title)}
-                      style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                    />
-                    <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-                      <span style={{ textDecoration: isCompleted ? 'line-through' : 'none', fontWeight: '500' }}>
+                    {isCompleted ? (
+                      <CheckCircle2 size={22} color="var(--primary)" style={{ flexShrink: 0 }} aria-hidden="true" />
+                    ) : (
+                      <Circle size={22} color="var(--text-secondary)" style={{ flexShrink: 0 }} aria-hidden="true" />
+                    )}
+                    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+                      <span style={{ textDecoration: isCompleted ? 'line-through' : 'none', fontWeight: 500, color: 'var(--text-primary)', fontSize: '0.92rem' }}>
                         {task.data?.todo || task.title}
                       </span>
                       {task.data?.dueTime && (
-                        <span style={{ fontSize: '0.75rem', color: 'var(--danger)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                          ⏰ Pengingat: pukul {task.data.dueTime}
+                        <span style={{ fontSize: '0.76rem', color: 'var(--danger)', marginTop: '3px', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                          <Bell size={12} aria-hidden="true" /> Pengingat: pukul {task.data.dueTime}
                         </span>
                       )}
                     </div>
-                  </div>
+                  </button>
                 );
               })
             )}
           </div>
         </div>
-        
       </div>
     </div>
   );

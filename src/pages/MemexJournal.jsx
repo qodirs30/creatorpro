@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import useAppStore from '../store/useAppStore';
 import { 
   Sparkles, Trash2, Send, Calendar, DollarSign, 
@@ -131,7 +131,6 @@ export default function MemexJournal() {
   // Kustomisasi Companion
   const [compName, setCompName] = useState(memexCompanion.name);
   const [compAvatar, setCompAvatar] = useState(memexCompanion.avatar);
-  const [compPrompt, setCompPrompt] = useState(memexCompanion.customPrompt);
   const [compMode, setCompMode] = useState(memexCompanion.mode || 'default');
   const [compPreset, setCompPreset] = useState(memexCompanion.preset || 'bad');
   const [compPersonality, setCompPersonality] = useState(memexCompanion.personalityPrompt || 'Kamu suka bercanda dan selalu santai.');
@@ -202,7 +201,7 @@ export default function MemexJournal() {
 
   const urlBase64ToUint8Array = (base64String) => {
     const padding = '='.repeat((4 - base64String.length % 4) % 4);
-    const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
     const rawData = window.atob(base64);
     const outputArray = new Uint8Array(rawData.length);
     for (let i = 0; i < rawData.length; ++i) {
@@ -982,7 +981,7 @@ export default function MemexJournal() {
           try {
             const cleaned = str.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*")|(\/\/.*|\/\*[\s\S]*?\*\/)/g, (m, g) => g ? m : "");
             return JSON.parse(cleaned);
-          } catch (e) {
+          } catch {
             return JSON.parse(str); // Fallback ke parse biasa
           }
         };
@@ -1055,7 +1054,7 @@ export default function MemexJournal() {
   };
 
   const handleSaveCompanion = () => {
-    let compiledPrompt = '';
+    let compiledPrompt;
     const name = compName.trim() || 'Suki';
     if (compMode === 'default') {
       if (compPreset === 'good') {
@@ -1076,7 +1075,6 @@ export default function MemexJournal() {
       customHardPrompt: compHardPrompt,
       customPrompt: compiledPrompt
     });
-    setCompPrompt(compiledPrompt);
     setIsConfiguring(false);
   };
 
@@ -1350,7 +1348,7 @@ export default function MemexJournal() {
               onAskSuki={(msg) => {
                 setActiveTab('all');
                 setTimeout(() => {
-                  setCaptureText(msg);
+                  setTextCapture(msg);
                 }, 100);
               }}
               addMemexChat={addMemexChat}
@@ -1436,7 +1434,7 @@ export default function MemexJournal() {
                   <input
                     type="text"
                     name="textCapture"
-                    autocomplete="off"
+                    autoComplete="off"
                     className="input-field"
                     placeholder={selectedFile ? "Beri catatan tambahan untuk berkas ini (opsional)..." : "Contoh: beli kopi habis 35000, ingatkan jam 8 malam rapat RT, quote: be yourself"}
                     value={textCapture}
@@ -1854,7 +1852,7 @@ export default function MemexJournal() {
                         ref={searchInputRef}
                         type="text"
                         name="knowledgeSearch"
-                        autocomplete="off"
+                        autoComplete="off"
                         className="input-field"
                         placeholder="Cari dalam database Suki... (Tekan Ctrl + F atau Cmd + F)"
                         value={knowledgeSearchTerm}
@@ -1986,7 +1984,7 @@ export default function MemexJournal() {
                   <input
                     type="text"
                     name="companionName"
-                    autocomplete="off"
+                    autoComplete="off"
                     className="input-field"
                     value={compName}
                     onChange={(e) => setCompName(e.target.value)}
@@ -2268,7 +2266,7 @@ export default function MemexJournal() {
               
               <textarea
                 name="chatMessage"
-                autocomplete="off"
+                autoComplete="off"
                 className="input-field"
                 placeholder={`Kirim pesan ke ${memexCompanion.name}...`}
                 value={chatInput}

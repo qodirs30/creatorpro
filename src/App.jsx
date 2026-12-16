@@ -1,17 +1,21 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense, Component } from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
-import { Home, Calendar, Edit3, Settings, LogOut, LayoutDashboard, Target, Wand2, Menu, X, Hash, Sparkles, Code, Video, Mail, Lock, User, Eye, EyeOff, AlertCircle, CheckCircle, TrendingUp } from 'lucide-react';
+import {
+  Home, Calendar, Edit3, Settings, LogOut, LayoutDashboard, Target, Wand2,
+  Menu, X, Hash, Sparkles, Code, Video, Mail, Lock, User, Eye, EyeOff,
+  AlertCircle, CheckCircle, TrendingUp, Grid
+} from 'lucide-react';
 import useAppStore from './store/useAppStore';
 import './index.css';
 
 import { onAuthStateChanged } from 'firebase/auth';
-import { 
-  auth, 
-  loginWithGoogle, 
-  registerWithEmail, 
-  loginWithEmail, 
-  sendPasswordReset, 
-  uploadBackupToDatabase, 
+import {
+  auth,
+  loginWithGoogle,
+  registerWithEmail,
+  loginWithEmail,
+  sendPasswordReset,
+  uploadBackupToDatabase,
   downloadBackupFromDatabase,
   logoutFirebase
 } from './utils/firebase';
@@ -21,25 +25,118 @@ if (!localStorage.getItem('qodirsai-storage-v1') && localStorage.getItem('procre
   localStorage.setItem('qodirsai-storage-v1', localStorage.getItem('procreator-storage-v2'));
 }
 
-// Components
+// Always-needed shell components
 import LockScreen from './components/LockScreen';
 import FloatingSuki from './components/FloatingSuki';
-import Dashboard from './pages/Dashboard';
-import ContentScripting from './pages/ContentScripting';
-import DailyPlanner from './pages/DailyPlanner';
-import AppSettings from './pages/Settings';
-import SocialPlanner from './pages/SocialPlanner';
-import HabitTracker from './pages/HabitTracker';
-import MegaPrompt from './pages/MegaPrompt';
-import ClickCounter from './pages/ClickCounter';
-import NeracaKeuangan from './pages/NeracaKeuangan';
-import MemexJournal from './pages/MemexJournal';
-import VibeCoder from './pages/VibeCoder';
-import MegaCreator from './pages/MegaCreator';
+
+// Route-level code splitting for fast mobile (iPhone & Android) & desktop TTI
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const ContentScripting = lazy(() => import('./pages/ContentScripting'));
+const DailyPlanner = lazy(() => import('./pages/DailyPlanner'));
+const AppSettings = lazy(() => import('./pages/Settings'));
+const SocialPlanner = lazy(() => import('./pages/SocialPlanner'));
+const HabitTracker = lazy(() => import('./pages/HabitTracker'));
+const MegaPrompt = lazy(() => import('./pages/MegaPrompt'));
+const ClickCounter = lazy(() => import('./pages/ClickCounter'));
+const NeracaKeuangan = lazy(() => import('./pages/NeracaKeuangan'));
+const MemexJournal = lazy(() => import('./pages/MemexJournal'));
+const VibeCoder = lazy(() => import('./pages/VibeCoder'));
+const MegaCreator = lazy(() => import('./pages/MegaCreator'));
+
+const NAV_GROUPS = [
+  {
+    title: 'Utama',
+    items: [
+      { name: 'Beranda', path: '/', icon: Home },
+      { name: 'Neraca Keuangan', path: '/finance', icon: TrendingUp },
+      { name: 'Card Cloud Journal', path: '/memex', icon: Sparkles },
+    ],
+  },
+  {
+    title: 'Produktivitas',
+    items: [
+      { name: 'Pelacak Kebiasaan', path: '/habits', icon: Target },
+      { name: 'Jadwal Harian', path: '/planner', icon: Calendar },
+      { name: 'Click Counter', path: '/counter', icon: Hash },
+    ],
+  },
+  {
+    title: 'Creator Studio',
+    items: [
+      { name: 'Penulis Naskah', path: '/scripting', icon: Edit3 },
+      { name: 'Mega Creator Studio', path: '/mega-creator', icon: Video },
+      { name: 'Perencana Konten', path: '/social', icon: LayoutDashboard },
+      { name: 'Mega Prompt', path: '/mega-prompt', icon: Wand2 },
+      { name: 'Vibe Coding Hub', path: '/vibe-generator', icon: Code },
+    ],
+  },
+  {
+    title: 'Sistem',
+    items: [
+      { name: 'Pengaturan', path: '/settings', icon: Settings },
+    ],
+  },
+];
+
+const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+
+const MOBILE_BOTTOM_TABS = [
+  { name: 'Beranda', path: '/', icon: Home },
+  { name: 'Neraca', path: '/finance', icon: TrendingUp },
+  { name: 'Jurnal', path: '/memex', icon: Sparkles },
+  { name: 'Habit', path: '/habits', icon: Target },
+];
+
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, errorMessage: '' };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, errorMessage: error?.message || 'Terjadi kesalahan tidak terduga.' };
+  }
+
+  componentDidCatch(error, info) {
+    console.error('App ErrorBoundary caught:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="error-boundary-screen">
+          <div className="card" style={{ maxWidth: '460px', width: '100%', textAlign: 'center' }}>
+            <AlertCircle size={40} color="var(--danger)" style={{ margin: '0 auto 1rem' }} aria-hidden="true" />
+            <h2 style={{ marginBottom: '0.5rem' }}>Ups, Ada Kendala Tampilan</h2>
+            <p style={{ fontSize: '0.9rem', marginBottom: '1.25rem' }}>{this.state.errorMessage}</p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => window.location.reload()}
+              style={{ width: '100%' }}
+            >
+              Muat Ulang Aplikasi
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function PageLoader() {
+  return (
+    <div className="page-loader" role="status" aria-live="polite">
+      <div className="page-loader-spinner" />
+      <span>Memuat halaman...</span>
+    </div>
+  );
+}
 
 function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
-  const { setIsLocked, enablePinLock } = useAppStore();
+  const { setIsLocked, enablePinLock, firebaseUser } = useAppStore();
 
   const handleLogoutClick = async () => {
     if (window.confirm('Apakah Anda yakin ingin keluar dari akun?')) {
@@ -51,103 +148,121 @@ function Sidebar({ isOpen, onClose }) {
     }
   };
 
-  const navItems = [
-    { name: 'Beranda', path: '/', icon: <Home size={20} /> },
-    { name: 'Neraca Keuangan', path: '/finance', icon: <TrendingUp size={20} /> },
-    { name: 'Card Cloud Journal', path: '/memex', icon: <Sparkles size={20} /> },
-    { name: 'Pelacak Kebiasaan', path: '/habits', icon: <Target size={20} /> },
-    { name: 'Mega Prompt', path: '/mega-prompt', icon: <Wand2 size={20} /> },
-    { name: 'Click Counter', path: '/counter', icon: <Hash size={20} /> },
-    { name: 'Penulis Naskah', path: '/scripting', icon: <Edit3 size={20} /> },
-    { name: 'Mega Creator Studio', path: '/mega-creator', icon: <Video size={20} /> },
-    { name: 'Perencana Konten', path: '/social', icon: <LayoutDashboard size={20} /> },
-    { name: 'Jadwal Harian', path: '/planner', icon: <Calendar size={20} /> },
-    { name: 'Vibe Coding Hub', path: '/vibe-generator', icon: <Code size={20} /> },
-    { name: 'Pengaturan', path: '/settings', icon: <Settings size={20} /> },
-  ];
-
   return (
-    <div className={`sidebar ${isOpen ? 'open' : ''}`}>
+    <aside className={`sidebar ${isOpen ? 'open' : ''}`} aria-label="Navigasi utama">
       <div className="sidebar-header">
-        <div className="sidebar-logo-wrapper">
-          <img 
-            src="/logo.svg" 
-            alt="Logo" 
-            className="sidebar-logo-img"
-          />
-          <h2 className="sidebar-logo-title">
-            qodirs<span className="sidebar-logo-accent">Ai</span>
-          </h2>
-        </div>
-        {/* Close button visible only on mobile */}
+        <Link to="/" className="sidebar-logo-wrapper" onClick={onClose}>
+          <img src="/logo.svg" alt="qodirsAi" className="sidebar-logo-img" />
+          <div>
+            <h2 className="sidebar-logo-title">
+              qodirs<span className="sidebar-logo-accent">Ai</span>
+            </h2>
+            <span className="sidebar-logo-sub">Studio v3.1</span>
+          </div>
+        </Link>
         <button
+          type="button"
           onClick={onClose}
           className="sidebar-close-btn"
           aria-label="Tutup menu"
         >
-          <X size={22} />
+          <X size={20} aria-hidden="true" />
         </button>
       </div>
 
       <nav className="sidebar-nav">
-        {navItems.map((item) => {
-          const isActive = location.pathname === item.path;
-          return (
-            <Link
-              key={item.name}
-              to={item.path}
-              onClick={onClose}
-              className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
-            >
-              <span className="sidebar-nav-icon">
-                {item.icon}
-              </span>
-              <span className="sidebar-nav-label">{item.name}</span>
-            </Link>
-          );
-        })}
+        {NAV_GROUPS.map((group) => (
+          <div key={group.title} className="sidebar-nav-group">
+            <div className="sidebar-group-label">{group.title}</div>
+            {group.items.map((item) => {
+              const isActive = location.pathname === item.path;
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  onClick={onClose}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
+                >
+                  <span className="sidebar-nav-icon" aria-hidden="true">
+                    <Icon size={19} />
+                  </span>
+                  <span className="sidebar-nav-label">{item.name}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
-      <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem', paddingTop: '1.25rem' }}>
-        {enablePinLock && (
-          <button 
-            className="btn btn-secondary" 
-            onClick={() => setIsLocked(true)}
-            style={{ width: '100%', justifyContent: 'flex-start', color: 'var(--text-secondary)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '0.65rem 1rem', fontSize: '0.85rem' }}
-          >
-            <Lock size={16} style={{ marginRight: '0.5rem' }} />
-            Kunci Aplikasi
-          </button>
+      <div className="sidebar-footer">
+        {firebaseUser && (
+          <div className="sidebar-user-chip">
+            <div className="sidebar-user-avatar" aria-hidden="true">
+              {(firebaseUser.displayName || firebaseUser.email || 'U').charAt(0).toUpperCase()}
+            </div>
+            <div className="sidebar-user-meta">
+              <div className="sidebar-user-name">{firebaseUser.displayName || 'Creator'}</div>
+              <div className="sidebar-user-email">{firebaseUser.email}</div>
+            </div>
+          </div>
         )}
-        <button 
-          className="btn btn-secondary" 
-          onClick={handleLogoutClick}
-          style={{ width: '100%', justifyContent: 'flex-start', color: 'var(--danger)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '0.65rem 1rem', fontSize: '0.85rem' }}
-        >
-          <LogOut size={16} style={{ marginRight: '0.5rem' }} />
-          Keluar
-        </button>
+        <div className="sidebar-footer-actions">
+          {enablePinLock && (
+            <button
+              type="button"
+              className="btn btn-secondary sidebar-action-btn"
+              onClick={() => {
+                onClose();
+                setIsLocked(true);
+              }}
+            >
+              <Lock size={16} aria-hidden="true" />
+              <span>Kunci</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-secondary sidebar-action-btn sidebar-logout-btn"
+            onClick={handleLogoutClick}
+          >
+            <LogOut size={16} aria-hidden="true" />
+            <span>Keluar</span>
+          </button>
+        </div>
       </div>
-
-      <style>{`
-        .sidebar-close-btn {
-          display: none;
-          background: none;
-          border: none;
-          color: var(--text-primary);
-          cursor: pointer;
-          padding: 0.5rem;
-        }
-        @media (max-width: 768px) {
-          .sidebar-close-btn {
-            display: flex !important;
-            align-items: center;
-            justify-content: center;
-          }
-        }
-      `}</style>
-    </div>
+    </aside>
   );
+}
+
+function buildSyncPayload(state) {
+  return {
+    financialEntries: state.financialEntries || [],
+    financialBudgets: state.financialBudgets || {},
+    financialGoals: state.financialGoals || [],
+    recurringBills: state.recurringBills || [],
+    debts: state.debts || [],
+    wallets: state.wallets || [],
+    memexCards: state.memexCards || [],
+    habits: state.habits || [],
+    scripts: state.scripts || [],
+    socialPosts: state.socialPosts || [],
+    counters: state.counters || [],
+    activityLog: state.activityLog || [],
+    history: state.history || [],
+    sukiKnowledge: state.sukiKnowledge || { content: '', updatedAt: new Date(0).toISOString() },
+    memexChats: state.memexChats || [],
+    geminiKey: state.geminiKey || '',
+    groqKey: state.groqKey || '',
+    openAiKey: state.openAiKey || '',
+    klingAccessKey: state.klingAccessKey || '',
+    klingSecretKey: state.klingSecretKey || '',
+    aiProvider: state.aiProvider || 'qodirsai',
+    aiModel: state.aiModel || 'gemini-2.5-flash',
+    enablePinLock: state.enablePinLock ?? false,
+    pin: state.pin || '1234',
+  };
 }
 
 function AppLayout() {
@@ -157,6 +272,9 @@ function AppLayout() {
   const { firebaseUser, memexCards, updateMemexCard } = useAppStore();
   const lastStateRef = useRef();
   const lastPathnameRef = useRef(location.pathname);
+
+  const currentNav = ALL_NAV_ITEMS.find((item) => item.path === location.pathname);
+  const currentTitle = currentNav ? currentNav.name : 'qodirsAi Studio';
 
   // Handle SPA path redirection from 404
   useEffect(() => {
@@ -171,12 +289,7 @@ function AppLayout() {
   useEffect(() => {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js')
-        .then(reg => {
-          console.log('Service Worker registered successfully:', reg.scope);
-        })
-        .catch(err => {
-          console.error('Service Worker registration failed:', err);
-        });
+        .catch(err => console.error('Service Worker registration failed:', err));
     }
   }, []);
 
@@ -184,9 +297,7 @@ function AppLayout() {
   useEffect(() => {
     const checkReminders = () => {
       const now = new Date();
-      // Format YYYY-MM-DD local time
       const todayStr = now.toLocaleDateString('en-CA');
-      // Format HH:MM 24 jam local time
       const hour = String(now.getHours()).padStart(2, '0');
       const minute = String(now.getMinutes()).padStart(2, '0');
       const currentTimeStr = `${hour}:${minute}`;
@@ -199,12 +310,10 @@ function AppLayout() {
           (card.data?.dueDate === todayStr || (!card.data?.dueDate && new Date(card.createdAt).toDateString() === now.toDateString())) &&
           card.data?.dueTime === currentTimeStr
         ) {
-          // Tandai kartu sebagai sudah dikirimi notifikasi agar tidak berulang
           updateMemexCard(card.id, {
             data: { ...card.data, notified: true }
           });
 
-          // Tampilkan notifikasi
           const title = `Reminder: ${card.title || 'Tugas'}`;
           const options = {
             body: card.data?.todo || 'Saatnya menyelesaikan tugas Anda!',
@@ -214,26 +323,22 @@ function AppLayout() {
             requireInteraction: true
           };
 
-          // Tampilkan notifikasi menggunakan Service Worker jika terdaftar, atau fallback
           if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
             navigator.serviceWorker.ready.then(registration => {
               registration.showNotification(title, options);
             });
-          } else if (Notification.permission === 'granted') {
+          } else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
             new Notification(title, options);
-          } else {
-            console.log('Notification permission not granted or SW not ready.');
           }
         }
       });
     };
 
-    // Jalankan pemeriksaan setiap 15 detik
     const intervalId = setInterval(checkReminders, 15000);
     return () => clearInterval(intervalId);
   }, [memexCards, updateMemexCard]);
 
-  // Close sidebar when route changes (on mobile)
+  // Close sidebar on route change
   useEffect(() => {
     if (location.pathname !== lastPathnameRef.current) {
       lastPathnameRef.current = location.pathname;
@@ -241,91 +346,33 @@ function AppLayout() {
     }
   }, [location.pathname]);
 
-  // Prevent body scroll when sidebar is open on mobile
+  // Lock body scroll when mobile drawer is open
   useEffect(() => {
-    if (sidebarOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    document.body.style.overflow = sidebarOpen ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
   }, [sidebarOpen]);
 
   // Auto-save Zustand data to Firebase Realtime Database
   useEffect(() => {
     if (!firebaseUser) return;
-    
-    // Initialize lastStateRef with current values
-    lastStateRef.current = {
-      financialEntries: useAppStore.getState().financialEntries || [],
-      financialBudgets: useAppStore.getState().financialBudgets || {},
-      financialGoals: useAppStore.getState().financialGoals || [],
-      recurringBills: useAppStore.getState().recurringBills || [],
-      debts: useAppStore.getState().debts || [],
-      wallets: useAppStore.getState().wallets || [],
-      memexCards: useAppStore.getState().memexCards || [],
-      habits: useAppStore.getState().habits || [],
-      scripts: useAppStore.getState().scripts || [],
-      socialPosts: useAppStore.getState().socialPosts || [],
-      counters: useAppStore.getState().counters || [],
-      activityLog: useAppStore.getState().activityLog || [],
-      history: useAppStore.getState().history || [],
-      sukiKnowledge: useAppStore.getState().sukiKnowledge || { content: '', updatedAt: new Date(0).toISOString() },
-      geminiKey: useAppStore.getState().geminiKey || '',
-      groqKey: useAppStore.getState().groqKey || '',
-      openAiKey: useAppStore.getState().openAiKey || '',
-      klingAccessKey: useAppStore.getState().klingAccessKey || '',
-      klingSecretKey: useAppStore.getState().klingSecretKey || '',
-      aiProvider: useAppStore.getState().aiProvider || 'gemini',
-      aiModel: useAppStore.getState().aiModel || 'gemini-2.5-flash',
-      enablePinLock: useAppStore.getState().enablePinLock ?? false,
-      pin: useAppStore.getState().pin || '1234',
-    };
+
+    lastStateRef.current = buildSyncPayload(useAppStore.getState());
+
+    const keysToCheck = [
+      'financialEntries', 'financialBudgets', 'financialGoals', 'recurringBills', 'debts', 'wallets',
+      'memexCards', 'habits', 'scripts', 'socialPosts', 'counters', 'activityLog', 'history', 'sukiKnowledge', 'memexChats'
+    ];
 
     let timeoutId;
     const unsubscribe = useAppStore.subscribe((state) => {
-      const keysToCheck = [
-        'financialEntries', 'financialBudgets', 'financialGoals', 'recurringBills', 'debts', 'wallets', 
-        'memexCards', 'habits', 'scripts', 'socialPosts', 'counters', 'activityLog', 'history', 'sukiKnowledge', 'memexChats',
-        'geminiKey', 'groqKey', 'openAiKey', 'klingAccessKey', 'klingSecretKey', 'aiProvider', 'aiModel', 'enablePinLock', 'pin'
-      ];
       const hasChanged = keysToCheck.some(key => state[key] !== lastStateRef.current[key]);
-      
-      if (hasChanged) {
-        // Update ref
-        lastStateRef.current = {
-          financialEntries: state.financialEntries || [],
-          financialBudgets: state.financialBudgets || {},
-          financialGoals: state.financialGoals || [],
-          recurringBills: state.recurringBills || [],
-          debts: state.debts || [],
-          wallets: state.wallets || [],
-          memexCards: state.memexCards || [],
-          habits: state.habits || [],
-          scripts: state.scripts || [],
-          socialPosts: state.socialPosts || [],
-          counters: state.counters || [],
-          activityLog: state.activityLog || [],
-          history: state.history || [],
-          sukiKnowledge: state.sukiKnowledge || { content: '', updatedAt: new Date(0).toISOString() },
-          memexChats: state.memexChats || [],
-          geminiKey: state.geminiKey || '',
-          groqKey: state.groqKey || '',
-          openAiKey: state.openAiKey || '',
-          klingAccessKey: state.klingAccessKey || '',
-          klingSecretKey: state.klingSecretKey || '',
-          aiProvider: state.aiProvider || 'gemini',
-          aiModel: state.aiModel || 'gemini-2.5-flash',
-          enablePinLock: state.enablePinLock ?? false,
-          pin: state.pin || '1234',
-        };
 
+      if (hasChanged) {
+        lastStateRef.current = buildSyncPayload(state);
         clearTimeout(timeoutId);
-        // Debounce upload by 2.5 seconds to avoid flooding writes
         timeoutId = setTimeout(async () => {
           try {
             await uploadBackupToDatabase(firebaseUser.uid, lastStateRef.current);
-            console.log('Firebase Cloud auto-sync success.');
           } catch (err) {
             console.error('Firebase auto-sync error:', err);
           }
@@ -339,43 +386,90 @@ function AppLayout() {
     };
   }, [firebaseUser]);
 
+  const isMoreActive = !MOBILE_BOTTOM_TABS.some((t) => t.path === location.pathname);
+
   return (
     <div className="app-container">
-      {/* Mobile hamburger button - hidden when sidebar is open */}
-      {!sidebarOpen && (
+      {/* Mobile & Tablet Top App Bar */}
+      <header className="mobile-topbar">
         <button
-          className="mobile-menu-toggle"
+          type="button"
+          className="mobile-topbar-btn"
           onClick={() => setSidebarOpen(true)}
-          aria-label="Buka menu"
+          aria-label="Buka menu navigasi"
         >
-          <Menu size={22} />
+          <Menu size={22} aria-hidden="true" />
         </button>
-      )}
+        <div className="mobile-topbar-title">
+          <img src="/logo.svg" alt="" className="mobile-topbar-logo" aria-hidden="true" />
+          <span>{currentTitle}</span>
+        </div>
+        <Link
+          to="/settings"
+          className="mobile-topbar-btn"
+          aria-label="Pengaturan"
+        >
+          <Settings size={20} aria-hidden="true" />
+        </Link>
+      </header>
 
-      {/* Overlay backdrop for mobile */}
+      {/* Overlay backdrop for mobile drawer */}
       <div
         className={`sidebar-overlay ${sidebarOpen ? 'active' : ''}`}
         onClick={() => setSidebarOpen(false)}
+        aria-hidden="true"
       />
 
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      <main className="main-content">
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/finance" element={<NeracaKeuangan />} />
-          <Route path="/memex" element={<MemexJournal />} />
-          <Route path="/habits" element={<HabitTracker />} />
-          <Route path="/mega-prompt" element={<MegaPrompt />} />
-          <Route path="/counter" element={<ClickCounter />} />
-          <Route path="/scripting" element={<ContentScripting />} />
-          <Route path="/social" element={<SocialPlanner />} />
-          <Route path="/planner" element={<DailyPlanner />} />
-          <Route path="/vibe-generator" element={<VibeCoder />} />
-          <Route path="/mega-creator" element={<MegaCreator />} />
-          <Route path="/settings" element={<AppSettings />} />
-        </Routes>
+      <main className="main-content" id="main-content">
+        <ErrorBoundary>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/finance" element={<NeracaKeuangan />} />
+              <Route path="/memex" element={<MemexJournal />} />
+              <Route path="/habits" element={<HabitTracker />} />
+              <Route path="/mega-prompt" element={<MegaPrompt />} />
+              <Route path="/counter" element={<ClickCounter />} />
+              <Route path="/scripting" element={<ContentScripting />} />
+              <Route path="/social" element={<SocialPlanner />} />
+              <Route path="/planner" element={<DailyPlanner />} />
+              <Route path="/vibe-generator" element={<VibeCoder />} />
+              <Route path="/mega-creator" element={<MegaCreator />} />
+              <Route path="/settings" element={<AppSettings />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
       </main>
+
+      {/* Mobile Bottom Navigation Bar (iPhone & Android Thumb-Zone) */}
+      <nav className="mobile-bottom-nav" aria-label="Navigasi cepat mobile">
+        {MOBILE_BOTTOM_TABS.map((tab) => {
+          const isActive = location.pathname === tab.path;
+          const Icon = tab.icon;
+          return (
+            <Link
+              key={tab.path}
+              to={tab.path}
+              aria-current={isActive ? 'page' : undefined}
+              className={`mobile-bottom-item ${isActive ? 'active' : ''}`}
+            >
+              <Icon size={21} aria-hidden="true" />
+              <span>{tab.name}</span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(true)}
+          className={`mobile-bottom-item ${isMoreActive ? 'active' : ''}`}
+          aria-label="Buka semua fitur"
+        >
+          <Grid size={21} aria-hidden="true" />
+          <span>Lainnya</span>
+        </button>
+      </nav>
 
       {/* Global Suki Floating Chat Bubble */}
       <FloatingSuki />
@@ -386,23 +480,20 @@ function AppLayout() {
 // Helper to merge data by ID with timestamp conflict resolution
 const mergeData = (local, cloud) => {
   if (!cloud) return local;
-  
+
   const mergeArray = (localArr, cloudArr, key = 'id') => {
     const lArr = Array.isArray(localArr) ? localArr : [];
     const cArr = Array.isArray(cloudArr) ? cloudArr : [];
     const map = new Map();
-    // Add all cloud items
     cArr.forEach(item => {
       if (item && item[key]) map.set(item[key], item);
     });
-    // Merge local items
     lArr.forEach(item => {
       if (item && item[key]) {
         const cloudItem = map.get(item[key]);
         if (!cloudItem) {
           map.set(item[key], item);
         } else {
-          // Compare timestamps
           const localTime = new Date(item.updatedAt || item.createdAt || item.date || 0).getTime();
           const cloudTime = new Date(cloudItem.updatedAt || cloudItem.createdAt || cloudItem.date || 0).getTime();
           if (localTime > cloudTime) {
@@ -430,6 +521,11 @@ const mergeData = (local, cloud) => {
 
   return {
     financialEntries: mergeArray(local?.financialEntries, cloud?.financialEntries),
+    financialBudgets: { ...(local?.financialBudgets || {}), ...(cloud?.financialBudgets || {}) },
+    financialGoals: mergeArray(local?.financialGoals, cloud?.financialGoals),
+    recurringBills: mergeArray(local?.recurringBills, cloud?.recurringBills),
+    debts: mergeArray(local?.debts, cloud?.debts),
+    wallets: mergeArray(local?.wallets, cloud?.wallets),
     memexCards: mergeArray(local?.memexCards, cloud?.memexCards),
     habits: mergeArray(local?.habits, cloud?.habits),
     scripts: mergeArray(local?.scripts, cloud?.scripts),
@@ -446,7 +542,7 @@ const mergeData = (local, cloud) => {
     openAiKey: mergeVal(local?.openAiKey, cloud?.openAiKey, ''),
     klingAccessKey: mergeVal(local?.klingAccessKey, cloud?.klingAccessKey, ''),
     klingSecretKey: mergeVal(local?.klingSecretKey, cloud?.klingSecretKey, ''),
-    aiProvider: mergeVal(local?.aiProvider, cloud?.aiProvider, 'gemini'),
+    aiProvider: mergeVal(local?.aiProvider, cloud?.aiProvider, 'qodirsai'),
     aiModel: mergeVal(local?.aiModel, cloud?.aiModel, 'gemini-2.5-flash'),
     enablePinLock: cloud?.enablePinLock !== undefined ? cloud.enablePinLock : (local?.enablePinLock ?? false),
     pin: mergeVal(local?.pin, cloud?.pin, '1234'),
@@ -454,26 +550,20 @@ const mergeData = (local, cloud) => {
 };
 
 function AuthGate({ children }) {
-  const { 
-    firebaseUser, 
-    setFirebaseUser, 
+  const {
+    firebaseUser,
+    setFirebaseUser,
     setIsAuthActive,
     restoreBackup
   } = useAppStore();
 
-  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register' | 'forgot'
-  
-  // Separate states for forms
+  const [authMode, setAuthMode] = useState('login');
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
-  
   const [registerName, setRegisterName] = useState('');
   const [registerEmail, setRegisterEmail] = useState('');
   const [registerPassword, setRegisterPassword] = useState('');
-  
   const [forgotEmail, setForgotEmail] = useState('');
-  
-  // Password toggles
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
 
@@ -483,7 +573,6 @@ function AuthGate({ children }) {
   const [successMsg, setSuccessMsg] = useState('');
   const [initLoading, setInitLoading] = useState(true);
 
-  // Listen for Auth status
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
@@ -494,43 +583,20 @@ function AuthGate({ children }) {
           photoURL: user.photoURL || 'https://www.gravatar.com/avatar?d=mp'
         });
         setIsAuthActive(true);
-        
-        // Sync database
+
         setSyncing(true);
         try {
-          const state = useAppStore.getState();
-          const localData = {
-            financialEntries: state.financialEntries || [],
-            memexCards: state.memexCards || [],
-            habits: state.habits || [],
-            scripts: state.scripts || [],
-            socialPosts: state.socialPosts || [],
-            counters: state.counters || [],
-            activityLog: state.activityLog || [],
-            history: state.history || [],
-            sukiKnowledge: state.sukiKnowledge || { content: '', updatedAt: new Date(0).toISOString() },
-            geminiKey: state.geminiKey || '',
-            groqKey: state.groqKey || '',
-            openAiKey: state.openAiKey || '',
-            klingAccessKey: state.klingAccessKey || '',
-            klingSecretKey: state.klingSecretKey || '',
-            aiProvider: state.aiProvider || 'gemini',
-            aiModel: state.aiModel || 'gemini-2.5-flash',
-            enablePinLock: state.enablePinLock ?? false,
-            pin: state.pin || '1234',
-          };
-          
+          const localData = buildSyncPayload(useAppStore.getState());
           const cloudData = await downloadBackupFromDatabase(user.uid);
           if (cloudData) {
             const merged = mergeData(localData, cloudData);
             restoreBackup(merged);
             await uploadBackupToDatabase(user.uid, merged);
           } else {
-            // No backup in cloud yet, upload local data
             await uploadBackupToDatabase(user.uid, localData);
           }
         } catch (syncErr) {
-          console.error("Gagal sinkronisasi data Firebase:", syncErr);
+          console.error('Gagal sinkronisasi data Firebase:', syncErr);
         } finally {
           setSyncing(false);
         }
@@ -543,42 +609,14 @@ function AuthGate({ children }) {
     return () => unsubscribe();
   }, [restoreBackup, setFirebaseUser, setIsAuthActive]);
 
-  // Auto-sync ketika tab aplikasi kembali aktif/difokuskan (sangat berguna untuk mobile PWA/browser)
   useEffect(() => {
     let focusTimeoutId;
     const handleFocusSync = async () => {
       if (!firebaseUser) return;
-      console.log('App focused or visible, running background sync...');
       try {
         const cloudData = await downloadBackupFromDatabase(firebaseUser.uid);
         if (cloudData) {
-          const state = useAppStore.getState();
-          const localData = {
-            financialEntries: state.financialEntries || [],
-            financialBudgets: state.financialBudgets || {},
-            financialGoals: state.financialGoals || [],
-            recurringBills: state.recurringBills || [],
-            debts: state.debts || [],
-            wallets: state.wallets || [],
-            memexCards: state.memexCards || [],
-            habits: state.habits || [],
-            scripts: state.scripts || [],
-            socialPosts: state.socialPosts || [],
-            counters: state.counters || [],
-            activityLog: state.activityLog || [],
-            history: state.history || [],
-            sukiKnowledge: state.sukiKnowledge || { content: '', updatedAt: new Date(0).toISOString() },
-            memexChats: state.memexChats || [],
-            geminiKey: state.geminiKey || '',
-            groqKey: state.groqKey || '',
-            openAiKey: state.openAiKey || '',
-            klingAccessKey: state.klingAccessKey || '',
-            klingSecretKey: state.klingSecretKey || '',
-            aiProvider: state.aiProvider || 'gemini',
-            aiModel: state.aiModel || 'gemini-2.5-flash',
-            enablePinLock: state.enablePinLock ?? false,
-            pin: state.pin || '1234',
-          };
+          const localData = buildSyncPayload(useAppStore.getState());
           const merged = mergeData(localData, cloudData);
           restoreBackup(merged);
           await uploadBackupToDatabase(firebaseUser.uid, merged);
@@ -609,8 +647,6 @@ function AuthGate({ children }) {
       clearTimeout(focusTimeoutId);
     };
   }, [firebaseUser, restoreBackup]);
-
-
 
   const handleGoogleSignIn = async () => {
     setLoading(true);
@@ -688,26 +724,15 @@ function AuthGate({ children }) {
     }
   };
 
-  if (initLoading) {
+  if (initLoading || syncing) {
     return (
       <div className="welcome-gate-backdrop">
         <div className="auth-card-wrapper" style={{ padding: 0 }}>
           <div className="auth-logo-header" style={{ marginBottom: 0 }}>
-            <img src="/logo.svg" alt="qodirsAi Logo" className="auth-logo-image" style={{ width: '84px', height: '84px', animation: 'logoPulse 2s infinite ease-in-out' }} />
-            <p style={{ color: '#cbd5e1', fontWeight: 600, fontSize: '1.1rem', marginTop: '1.25rem', letterSpacing: '0.02em' }}>Memuat Ruang Kerja...</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (syncing) {
-    return (
-      <div className="welcome-gate-backdrop">
-        <div className="auth-card-wrapper" style={{ padding: 0 }}>
-          <div className="auth-logo-header" style={{ marginBottom: 0 }}>
-            <img src="/logo.svg" alt="qodirsAi Logo" className="auth-logo-image" style={{ width: '84px', height: '84px', animation: 'logoPulse 1.5s infinite ease-in-out' }} />
-            <p style={{ color: '#cbd5e1', fontWeight: 600, fontSize: '1.1rem', marginTop: '1.25rem', letterSpacing: '0.02em' }}>Menyelaraskan data cloud...</p>
+            <img src="/logo.svg" alt="qodirsAi Logo" className="auth-logo-image" />
+            <p style={{ color: '#cbd5e1', fontWeight: 600, fontSize: '1.05rem', marginTop: '1rem' }}>
+              {initLoading ? 'Memuat Ruang Kerja...' : 'Menyelaraskan data cloud...'}
+            </p>
           </div>
         </div>
       </div>
@@ -717,281 +742,264 @@ function AuthGate({ children }) {
   if (!firebaseUser) {
     return (
       <div className="welcome-gate-backdrop">
-        {/* Floating background blur blobs */}
-        <div className="auth-bg-blob auth-bg-blob-1" />
-        <div className="auth-bg-blob auth-bg-blob-2" />
-        <div className="auth-bg-blob auth-bg-blob-3" />
+        <div className="auth-bg-blob auth-bg-blob-1" aria-hidden="true" />
+        <div className="auth-bg-blob auth-bg-blob-2" aria-hidden="true" />
 
         <div className="auth-card-wrapper">
           <div className="auth-glass-card">
-          {/* Logo Branding */}
-          <div className="auth-logo-header">
-            <img src="/logo.svg" alt="qodirsAi Logo" className="auth-logo-image" />
-            <div className="auth-logo-text">
-              qodirsAi <span className="auth-logo-version">v3.0</span>
-            </div>
-          </div>
-
-          <h1 className="auth-title" style={{
-            fontSize: '2rem',
-            fontWeight: 800,
-            letterSpacing: '-0.02em',
-            background: 'linear-gradient(135deg, #ffffff 30%, #c084fc 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            marginBottom: '0.5rem'
-          }}>
-            {authMode === 'login' ? 'Masuk ke qodirsAi' : authMode === 'register' ? 'Buat Akun qodirsAi' : 'Reset Kata Sandi'}
-          </h1>
-          <p className="auth-description" style={{ fontSize: '0.95rem', color: '#94a3b8', marginBottom: '2rem', lineHeight: 1.5 }}>
-            {authMode === 'login' ? 'Kelola Jurnal Memex dan Habit dengan sinkronisasi cloud terenkripsi.' :
-             authMode === 'register' ? 'Daftar sekarang untuk sinkronisasi data instan di semua perangkat.' :
-             'Masukkan email Anda untuk menerima tautan pemulihan kata sandi.'}
-          </p>
-
-          {/* Feedback Messages */}
-          {errorMsg && (
-            <div className="auth-alert auth-alert-error">
-              <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {successMsg && (
-            <div className="auth-alert auth-alert-success">
-              <CheckCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
-              <span>{successMsg}</span>
-            </div>
-          )}
-
-          {/* Tab Switches */}
-          {authMode !== 'forgot' && (
-            <div className="auth-tabs-container">
-              <div 
-                className="auth-tab-active-pill" 
-                style={{
-                  transform: `translateX(${authMode === 'register' ? '100%' : '0%'})`
-                }}
-              />
-              <button 
-                type="button" 
-                onClick={() => { setAuthMode('login'); setErrorMsg(''); setSuccessMsg(''); }}
-                className={`auth-tab-btn ${authMode === 'login' ? 'active' : ''}`}
-              >
-                Masuk
-              </button>
-              <button 
-                type="button" 
-                onClick={() => { setAuthMode('register'); setErrorMsg(''); setSuccessMsg(''); }}
-                className={`auth-tab-btn ${authMode === 'register' ? 'active' : ''}`}
-              >
-                Daftar
-              </button>
-            </div>
-          )}
-
-          {/* Form Content */}
-          <div style={{ width: '100%', marginTop: '0.25rem' }}>
-            {authMode === 'login' && (
-              <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ textAlign: 'left' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.4rem', fontWeight: 600 }}>Alamat Email</label>
-                  <div className="auth-input-wrapper">
-                    <input 
-                      type="email" 
-                      name="email"
-                      autocomplete="email"
-                      className="auth-input-field" 
-                      placeholder="nama@domain.com"
-                      value={loginEmail}
-                      onChange={(e) => setLoginEmail(e.target.value)}
-                      required 
-                    />
-                    <Mail size={18} className="auth-input-icon" />
-                  </div>
-                </div>
-
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                    <label style={{ fontSize: '0.85rem', color: '#94a3b8', fontWeight: 600 }}>Kata Sandi</label>
-                    <button 
-                      type="button" 
-                      onClick={() => { setAuthMode('forgot'); setErrorMsg(''); setSuccessMsg(''); }}
-                      style={{ background: 'transparent', color: '#a5b4fc', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', border: 'none', padding: 0 }}
-                    >
-                      Lupa sandi?
-                    </button>
-                  </div>
-                  <div className="auth-input-wrapper">
-                    <input 
-                      type={showLoginPassword ? 'text' : 'password'} 
-                      name="password"
-                      autocomplete="current-password"
-                      className="auth-input-field" 
-                      placeholder="••••••••"
-                      value={loginPassword}
-                      onChange={(e) => setLoginPassword(e.target.value)}
-                      required 
-                    />
-                    <Lock size={18} className="auth-input-icon" />
-                    <button 
-                      type="button"
-                      className="auth-password-toggle"
-                      onClick={() => setShowLoginPassword(!showLoginPassword)}
-                      aria-label={showLoginPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                    >
-                      {showLoginPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
-                </div>
-
-                <button 
-                  type="submit" 
-                  className="auth-btn-primary"
-                  disabled={loading}
-                >
-                  {loading ? 'Memproses...' : 'Masuk Sekarang'}
-                </button>
-              </form>
-            )}
-
-            {authMode === 'register' && (
-              <form onSubmit={handleRegister} style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ textAlign: 'left' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.4rem', fontWeight: 600 }}>Nama Lengkap</label>
-                  <div className="auth-input-wrapper">
-                    <input 
-                      type="text" 
-                      name="name"
-                      autocomplete="name"
-                      className="auth-input-field" 
-                      placeholder="Masukkan nama lengkap Anda"
-                      value={registerName}
-                      onChange={(e) => setRegisterName(e.target.value)}
-                      required 
-                    />
-                    <User size={18} className="auth-input-icon" />
-                  </div>
-                </div>
-
-                <div style={{ textAlign: 'left' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.4rem', fontWeight: 600 }}>Alamat Email</label>
-                  <div className="auth-input-wrapper">
-                    <input 
-                      type="email" 
-                      name="email"
-                      autocomplete="email"
-                      className="auth-input-field" 
-                      placeholder="nama@domain.com"
-                      value={registerEmail}
-                      onChange={(e) => setRegisterEmail(e.target.value)}
-                      required 
-                    />
-                    <Mail size={18} className="auth-input-icon" />
-                  </div>
-                </div>
-
-                <div style={{ textAlign: 'left' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.4rem', fontWeight: 600 }}>Kata Sandi</label>
-                  <div className="auth-input-wrapper">
-                    <input 
-                      type={showRegisterPassword ? 'text' : 'password'} 
-                      name="password"
-                      autocomplete="new-password"
-                      className="auth-input-field" 
-                      placeholder="••••••••"
-                      value={registerPassword}
-                      onChange={(e) => setRegisterPassword(e.target.value)}
-                      required 
-                    />
-                    <Lock size={18} className="auth-input-icon" />
-                    <button 
-                      type="button"
-                      className="auth-password-toggle"
-                      onClick={() => setShowRegisterPassword(!showRegisterPassword)}
-                      aria-label={showRegisterPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                    >
-                      {showRegisterPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
-                </div>
-
-                <button 
-                  type="submit" 
-                  className="auth-btn-primary"
-                  disabled={loading}
-                >
-                  {loading ? 'Memproses...' : 'Buat Akun'}
-                </button>
-              </form>
-            )}
-
-            {authMode === 'forgot' && (
-              <form onSubmit={handleForgot} style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ textAlign: 'left' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.4rem', fontWeight: 600 }}>Alamat Email</label>
-                  <div className="auth-input-wrapper">
-                    <input 
-                      type="email" 
-                      name="email"
-                      autocomplete="email"
-                      className="auth-input-field" 
-                      placeholder="nama@domain.com"
-                      value={forgotEmail}
-                      onChange={(e) => setForgotEmail(e.target.value)}
-                      required 
-                    />
-                    <Mail size={18} className="auth-input-icon" />
-                  </div>
-                </div>
-
-                <button 
-                  type="submit" 
-                  className="auth-btn-primary"
-                  disabled={loading}
-                >
-                  {loading ? 'Memproses...' : 'Kirim Link Reset'}
-                </button>
-
-                <button 
-                  type="button" 
-                  onClick={() => { setAuthMode('login'); setErrorMsg(''); setSuccessMsg(''); }}
-                  style={{ background: 'transparent', color: '#cbd5e1', fontSize: '0.9rem', marginTop: '1.25rem', fontWeight: 600, border: 'none', cursor: 'pointer', alignSelf: 'center' }}
-                >
-                  Kembali ke Halaman Masuk
-                </button>
-              </form>
-            )}
-          </div>
-
-          {/* Google Sign In Section */}
-          {authMode !== 'forgot' && (
-            <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', margin: '1.5rem 0 1rem 0' }}>
-                <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
-                <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600, letterSpacing: '0.05em' }}>ATAU MASUK DENGAN</span>
-                <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
+            <div className="auth-logo-header">
+              <img src="/logo.svg" alt="qodirsAi Logo" className="auth-logo-image" />
+              <div className="auth-logo-text">
+                qodirsAi <span className="auth-logo-version">v3.1</span>
               </div>
+            </div>
 
-              <button 
-                type="button"
-                className="auth-btn-google" 
-                onClick={handleGoogleSignIn}
-                disabled={loading}
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ flexShrink: 0 }}>
-                  <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                  <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l3.66-2.85z" fill="#FBBC05"/>
-                  <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.85c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                </svg>
-                <span>Google Account</span>
-              </button>
-            </>
-          )}
+            <h1 className="auth-title">
+              {authMode === 'login' ? 'Masuk ke qodirsAi' : authMode === 'register' ? 'Buat Akun qodirsAi' : 'Reset Kata Sandi'}
+            </h1>
+            <p className="auth-description">
+              {authMode === 'login' ? 'Kelola Jurnal, Neraca Keuangan, Habit, dan Studio Konten di semua perangkat.' :
+               authMode === 'register' ? 'Daftar sekarang untuk sinkronisasi cloud instan iPhone, Android, dan Desktop.' :
+               'Masukkan email Anda untuk menerima tautan pemulihan kata sandi.'}
+            </p>
+
+            {errorMsg && (
+              <div className="auth-alert auth-alert-error" role="alert">
+                <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} aria-hidden="true" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            {successMsg && (
+              <div className="auth-alert auth-alert-success" role="status">
+                <CheckCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} aria-hidden="true" />
+                <span>{successMsg}</span>
+              </div>
+            )}
+
+            {authMode !== 'forgot' && (
+              <div className="auth-tabs-container" role="tablist">
+                <div
+                  className="auth-tab-active-pill"
+                  style={{ transform: `translateX(${authMode === 'register' ? '100%' : '0%'})` }}
+                  aria-hidden="true"
+                />
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authMode === 'login'}
+                  onClick={() => { setAuthMode('login'); setErrorMsg(''); setSuccessMsg(''); }}
+                  className={`auth-tab-btn ${authMode === 'login' ? 'active' : ''}`}
+                >
+                  Masuk
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authMode === 'register'}
+                  onClick={() => { setAuthMode('register'); setErrorMsg(''); setSuccessMsg(''); }}
+                  className={`auth-tab-btn ${authMode === 'register' ? 'active' : ''}`}
+                >
+                  Daftar
+                </button>
+              </div>
+            )}
+
+            <div style={{ width: '100%', marginTop: '0.25rem' }}>
+              {authMode === 'login' && (
+                <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ textAlign: 'left' }}>
+                    <label htmlFor="login-email" className="auth-field-label">Alamat Email</label>
+                    <div className="auth-input-wrapper">
+                      <input
+                        id="login-email"
+                        type="email"
+                        name="email"
+                        autoComplete="email"
+                        className="auth-input-field"
+                        placeholder="nama@domain.com"
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        required
+                      />
+                      <Mail size={18} className="auth-input-icon" aria-hidden="true" />
+                    </div>
+                  </div>
+
+                  <div style={{ textAlign: 'left' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                      <label htmlFor="login-password" className="auth-field-label" style={{ marginBottom: 0 }}>Kata Sandi</label>
+                      <button
+                        type="button"
+                        onClick={() => { setAuthMode('forgot'); setErrorMsg(''); setSuccessMsg(''); }}
+                        className="auth-link-btn"
+                      >
+                        Lupa sandi?
+                      </button>
+                    </div>
+                    <div className="auth-input-wrapper">
+                      <input
+                        id="login-password"
+                        type={showLoginPassword ? 'text' : 'password'}
+                        name="password"
+                        autoComplete="current-password"
+                        className="auth-input-field"
+                        placeholder="••••••••"
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                        required
+                      />
+                      <Lock size={18} className="auth-input-icon" aria-hidden="true" />
+                      <button
+                        type="button"
+                        className="auth-password-toggle"
+                        onClick={() => setShowLoginPassword(!showLoginPassword)}
+                        aria-label={showLoginPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                      >
+                        {showLoginPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button type="submit" className="auth-btn-primary" disabled={loading}>
+                    {loading ? 'Memproses...' : 'Masuk Sekarang'}
+                  </button>
+                </form>
+              )}
+
+              {authMode === 'register' && (
+                <form onSubmit={handleRegister} style={{ display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ textAlign: 'left' }}>
+                    <label htmlFor="register-name" className="auth-field-label">Nama Lengkap</label>
+                    <div className="auth-input-wrapper">
+                      <input
+                        id="register-name"
+                        type="text"
+                        name="name"
+                        autoComplete="name"
+                        className="auth-input-field"
+                        placeholder="Masukkan nama lengkap Anda"
+                        value={registerName}
+                        onChange={(e) => setRegisterName(e.target.value)}
+                        required
+                      />
+                      <User size={18} className="auth-input-icon" aria-hidden="true" />
+                    </div>
+                  </div>
+
+                  <div style={{ textAlign: 'left' }}>
+                    <label htmlFor="register-email" className="auth-field-label">Alamat Email</label>
+                    <div className="auth-input-wrapper">
+                      <input
+                        id="register-email"
+                        type="email"
+                        name="email"
+                        autoComplete="email"
+                        className="auth-input-field"
+                        placeholder="nama@domain.com"
+                        value={registerEmail}
+                        onChange={(e) => setRegisterEmail(e.target.value)}
+                        required
+                      />
+                      <Mail size={18} className="auth-input-icon" aria-hidden="true" />
+                    </div>
+                  </div>
+
+                  <div style={{ textAlign: 'left' }}>
+                    <label htmlFor="register-password" className="auth-field-label">Kata Sandi</label>
+                    <div className="auth-input-wrapper">
+                      <input
+                        id="register-password"
+                        type={showRegisterPassword ? 'text' : 'password'}
+                        name="password"
+                        autoComplete="new-password"
+                        className="auth-input-field"
+                        placeholder="Minimal 6 karakter"
+                        value={registerPassword}
+                        onChange={(e) => setRegisterPassword(e.target.value)}
+                        required
+                      />
+                      <Lock size={18} className="auth-input-icon" aria-hidden="true" />
+                      <button
+                        type="button"
+                        className="auth-password-toggle"
+                        onClick={() => setShowRegisterPassword(!showRegisterPassword)}
+                        aria-label={showRegisterPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                      >
+                        {showRegisterPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button type="submit" className="auth-btn-primary" disabled={loading}>
+                    {loading ? 'Memproses...' : 'Buat Akun'}
+                  </button>
+                </form>
+              )}
+
+              {authMode === 'forgot' && (
+                <form onSubmit={handleForgot} style={{ display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ textAlign: 'left' }}>
+                    <label htmlFor="forgot-email" className="auth-field-label">Alamat Email</label>
+                    <div className="auth-input-wrapper">
+                      <input
+                        id="forgot-email"
+                        type="email"
+                        name="email"
+                        autoComplete="email"
+                        className="auth-input-field"
+                        placeholder="nama@domain.com"
+                        value={forgotEmail}
+                        onChange={(e) => setForgotEmail(e.target.value)}
+                        required
+                      />
+                      <Mail size={18} className="auth-input-icon" aria-hidden="true" />
+                    </div>
+                  </div>
+
+                  <button type="submit" className="auth-btn-primary" disabled={loading}>
+                    {loading ? 'Memproses...' : 'Kirim Link Reset'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { setAuthMode('login'); setErrorMsg(''); setSuccessMsg(''); }}
+                    className="auth-link-btn"
+                    style={{ marginTop: '1.25rem', alignSelf: 'center', fontSize: '0.9rem' }}
+                  >
+                    Kembali ke Halaman Masuk
+                  </button>
+                </form>
+              )}
+            </div>
+
+            {authMode !== 'forgot' && (
+              <>
+                <div className="auth-divider">
+                  <div />
+                  <span>ATAU MASUK DENGAN</span>
+                  <div />
+                </div>
+
+                <button
+                  type="button"
+                  className="auth-btn-google"
+                  onClick={handleGoogleSignIn}
+                  disabled={loading}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l3.66-2.85z" fill="#FBBC05"/>
+                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.85c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                  </svg>
+                  <span>Google Account</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
-    </div>
     );
   }
 

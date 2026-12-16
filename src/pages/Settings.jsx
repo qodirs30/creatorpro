@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import useAppStore from '../store/useAppStore';
-import { Key, Save, Shield, ExternalLink, Cpu, Trash2, RefreshCw, Plus, Eye, EyeOff, Download, Upload, Database, LogOut } from 'lucide-react';
+import { Key, Save, Shield, ExternalLink, Cpu, RefreshCw, Eye, EyeOff, Download, Upload, Database, LogOut } from 'lucide-react';
 import { 
   logoutFirebase, 
   updateUserProfile, 
@@ -61,11 +61,11 @@ export default function Settings() {
   };
 
   const [localGemini, setLocalGemini] = useState(() => splitKeys(geminiKey));
-  const [localGroq, setLocalGroq] = useState(() => splitKeys(groqKey));
-  const [localOpenAi, setLocalOpenAi] = useState(() => splitKeys(openAiKey));
+  const [localGroq] = useState(() => splitKeys(groqKey));
+  const [localOpenAi] = useState(() => splitKeys(openAiKey));
   
-  const [localKlingAccess, setLocalKlingAccess] = useState(klingAccessKey);
-  const [localKlingSecret, setLocalKlingSecret] = useState(klingSecretKey);
+  const [localKlingAccess] = useState(klingAccessKey);
+  const [localKlingSecret] = useState(klingSecretKey);
   
   const [localProvider, setLocalProvider] = useState(textProviders[aiProvider] ? aiProvider : 'qodirsai');
   const [localModel, setLocalModel] = useState(() => {
@@ -137,7 +137,6 @@ export default function Settings() {
   };
 
   const [showKeys, setShowKeys] = useState({});
-  const [keyStatuses, setKeyStatuses] = useState({});
 
   // Handler Ekspor & Impor Cadangan Data
   const handleExportData = () => {
@@ -189,128 +188,6 @@ export default function Settings() {
     setLocalModel(textProviders[newProv].models[0].id);
   };
 
-  const handleAddKeyField = (provider) => {
-    if (provider === 'gemini') {
-      setLocalGemini([...localGemini, '']);
-    } else if (provider === 'groq') {
-      setLocalGroq([...localGroq, '']);
-    } else if (provider === 'openai') {
-      setLocalOpenAi([...localOpenAi, '']);
-    }
-  };
-
-  const handleRemoveKeyField = (provider, index) => {
-    if (provider === 'gemini') {
-      const updated = localGemini.filter((_, i) => i !== index);
-      setLocalGemini(updated.length > 0 ? updated : ['']);
-    } else if (provider === 'groq') {
-      const updated = localGroq.filter((_, i) => i !== index);
-      setLocalGroq(updated.length > 0 ? updated : ['']);
-    } else if (provider === 'openai') {
-      const updated = localOpenAi.filter((_, i) => i !== index);
-      setLocalOpenAi(updated.length > 0 ? updated : ['']);
-    }
-    // Clean up status
-    const statusKey = `${provider}-${index}`;
-    if (keyStatuses[statusKey]) {
-      const updatedStatuses = { ...keyStatuses };
-      delete updatedStatuses[statusKey];
-      setKeyStatuses(updatedStatuses);
-    }
-  };
-
-  const handleKeyFieldChange = (provider, index, value) => {
-    if (provider === 'gemini') {
-      const updated = [...localGemini];
-      updated[index] = value;
-      setLocalGemini(updated);
-    } else if (provider === 'groq') {
-      const updated = [...localGroq];
-      updated[index] = value;
-      setLocalGroq(updated);
-    } else if (provider === 'openai') {
-      const updated = [...localOpenAi];
-      updated[index] = value;
-      setLocalOpenAi(updated);
-    }
-  };
-
-  const checkKeyConnection = async (provider, index, apiKey) => {
-    const keyId = `${provider}-${index}`;
-    if (!apiKey) {
-      setKeyStatuses(prev => ({
-        ...prev,
-        [keyId]: { status: 'error', message: 'API Key kosong.' }
-      }));
-      return;
-    }
-
-    setKeyStatuses(prev => ({
-      ...prev,
-      [keyId]: { status: 'checking' }
-    }));
-
-    const startTime = performance.now();
-    try {
-      let response;
-      if (provider === 'gemini') {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-        response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: 'Hi' }] }] })
-        });
-      } else if (provider === 'groq') {
-        response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
-          },
-          body: JSON.stringify({
-            model: 'llama3-8b-8192',
-            messages: [{ role: 'user', content: 'Hi' }],
-            max_tokens: 5
-          })
-        });
-      } else if (provider === 'openai') {
-        response = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
-          },
-          body: JSON.stringify({
-            model: 'gpt-3.5-turbo',
-            messages: [{ role: 'user', content: 'Hi' }],
-            max_tokens: 5
-          })
-        });
-      }
-
-      const latency = Math.round(performance.now() - startTime);
-
-      if (response && response.ok) {
-        setKeyStatuses(prev => ({
-          ...prev,
-          [keyId]: { status: 'active', latency }
-        }));
-      } else {
-        const errData = response ? await response.json().catch(() => ({})) : {};
-        const msg = errData.error?.message || `HTTP ${response?.status || 'Error'}`;
-        setKeyStatuses(prev => ({
-          ...prev,
-          [keyId]: { status: 'error', message: msg }
-        }));
-      }
-    } catch (err) {
-      setKeyStatuses(prev => ({
-        ...prev,
-        [keyId]: { status: 'error', message: err.message || 'Gagal terhubung ke API' }
-      }));
-    }
-  };
-
   const handleSave = () => {
     if (localEnablePinLock && localPin.length !== 4) {
       alert('PIN harus berupa 4 digit angka!');
@@ -352,7 +229,7 @@ export default function Settings() {
       const latency = Math.round(performance.now() - startTime);
 
       if (response.ok) {
-        const data = await response.json();
+        await response.json();
         setProxyStatus(`Sukses! Latency: ${latency}ms`);
       } else {
         const err = await response.json().catch(() => ({}));
@@ -398,148 +275,9 @@ export default function Settings() {
   };
 
 
-  const renderKeySection = (provider, title, keysList, helpText, getUrl) => {
-    return (
-      <div className="card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
-          <span style={{ fontWeight: '700', fontSize: '1rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Key size={18} color="var(--primary)" /> {title}
-          </span>
-          <a href={getUrl} target="_blank" rel="noreferrer" style={{ fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--primary)', textDecoration: 'none' }}>
-            Dapatkan Key <ExternalLink size={14} />
-          </a>
-        </div>
-        
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {keysList.map((key, idx) => {
-            const keyId = `${provider}-${idx}`;
-            const statusInfo = keyStatuses[keyId];
-            const isVisible = showKeys[keyId];
-            
-            return (
-              <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                  <div style={{ position: 'relative', flex: 1 }}>
-                    <input 
-                      type={isVisible ? 'text' : 'password'}
-                      name="apiKey"
-                      autocomplete="off"
-                      className="input-field" 
-                      placeholder={`Masukkan API Key #${idx + 1}`} 
-                      value={key} 
-                      onChange={(e) => handleKeyFieldChange(provider, idx, e.target.value)} 
-                      style={{ 
-                        fontFamily: 'monospace', 
-                        fontSize: '0.85rem',
-                        paddingRight: '2.5rem',
-                        margin: 0
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowKeys(prev => ({ ...prev, [keyId]: !prev[keyId] }))}
-                      style={{
-                        position: 'absolute',
-                        right: '0.75rem',
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        background: 'transparent',
-                        border: 'none',
-                        color: 'var(--text-secondary)',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                      title={isVisible ? "Sembunyikan" : "Tampilkan"}
-                      aria-label={isVisible ? "Sembunyikan API Key" : "Tampilkan API Key"}
-                    >
-                      {isVisible ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
-                  
-                  {/* Ping check button */}
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => checkKeyConnection(provider, idx, key)}
-                    style={{ padding: '0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: 0, height: '42px', width: '42px' }}
-                    disabled={statusInfo?.status === 'checking'}
-                    title="Cek Koneksi"
-                    aria-label="Cek koneksi API Key"
-                  >
-                    <RefreshCw size={16} className={statusInfo?.status === 'checking' ? 'animate-spin' : ''} />
-                  </button>
-                  
-                  {/* Delete button */}
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => handleRemoveKeyField(provider, idx)}
-                    style={{ padding: '0.75rem', color: 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: 0, height: '42px', width: '42px' }}
-                    disabled={keysList.length <= 1 && !key}
-                    title="Hapus Key"
-                    aria-label="Hapus API Key"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-                
-                {/* Ping results badge */}
-                {statusInfo && (
-                  <div style={{ 
-                    fontSize: '0.75rem', 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: '0.4rem',
-                    padding: '0.25rem 0.5rem',
-                    borderRadius: '4px',
-                    width: 'fit-content',
-                    marginTop: '0.1rem',
-                    backgroundColor: statusInfo.status === 'checking' ? 'var(--bg-main)' :
-                                     statusInfo.status === 'active' ? '#ecfdf5' : '#fef2f2',
-                    color: statusInfo.status === 'checking' ? 'var(--text-secondary)' :
-                           statusInfo.status === 'active' ? '#059669' : '#dc2626',
-                    border: statusInfo.status === 'checking' ? '1px solid var(--border-color)' :
-                            statusInfo.status === 'active' ? '1px solid #10b981' : '1px solid #ef4444'
-                  }}>
-                    <span style={{ 
-                      width: '6px', 
-                      height: '6px', 
-                      borderRadius: '50%', 
-                      background: statusInfo.status === 'checking' ? '#94a3b8' :
-                                  statusInfo.status === 'active' ? '#10b981' : '#ef4444',
-                      display: 'inline-block'
-                    }} />
-                    {statusInfo.status === 'checking' && 'Menghubungkan...'}
-                    {statusInfo.status === 'active' && `Aktif (${statusInfo.latency} ms)`}
-                    {statusInfo.status === 'error' && `Error: ${statusInfo.message}`}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => handleAddKeyField(provider)}
-          style={{ width: '100%', borderStyle: 'dashed', borderWidth: '1.5px', justifyContent: 'center', padding: '0.6rem', marginTop: '0.25rem' }}
-        >
-          <Plus size={16} /> Tambah Key Baru
-        </button>
-        
-        <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
-          {helpText}
-        </p>
-      </div>
-    );
-  };
-
   return (
-    <div style={{ maxWidth: '850px', margin: '0 auto', paddingBottom: '3rem' }}>
-      <h1 className="text-gradient" style={{ marginBottom: '2rem', fontSize: '2.5rem' }}>Card Cloud Journal — API & Konfigurasi</h1>
+    <div style={{ maxWidth: '860px', margin: '0 auto', paddingBottom: '2rem' }}>
+      <h1 className="text-gradient" style={{ marginBottom: '0.75rem', fontSize: 'clamp(1.6rem, 4.5vw, 2.25rem)' }}>Pengaturan & API Studio</h1>
       
       <p style={{ marginBottom: '2rem', color: 'var(--text-secondary)' }}>
         Pusat kontrol multi-model. Simpan semua kunci rahasia Anda di sini secara aman (Offline-First). Aplikasi akan cerdas memilih kunci yang tepat sesuai alat yang Anda gunakan.
@@ -583,7 +321,7 @@ export default function Settings() {
               <input 
                 type="text" 
                 name="displayName"
-                autocomplete="name"
+                autoComplete="name"
                 className="input-field" 
                 value={profileName} 
                 onChange={(e) => setProfileName(e.target.value)} 
@@ -820,7 +558,7 @@ export default function Settings() {
               <input 
                 type="password" 
                 name="pinCode"
-                autocomplete="off"
+                autoComplete="off"
                 maxLength={4}
                 className="input-field" 
                 placeholder="PIN Baru" 
@@ -861,7 +599,7 @@ export default function Settings() {
             <input 
               type={showKeys['gemini-0'] ? 'text' : 'password'}
               name="geminiApiKey"
-              autocomplete="off"
+              autoComplete="off"
               className="input-field" 
               placeholder="Masukkan API Key Gemini Anda" 
               value={localGemini[0] || ''} 

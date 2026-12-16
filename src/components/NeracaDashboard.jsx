@@ -61,14 +61,15 @@ function DonutChart({ data }) {
   if (!data.length) return <div style={{ color: 'var(--text-secondary)', textAlign: 'center', padding: '1rem', fontSize: '0.85rem' }}>Tidak ada pengeluaran.</div>;
   const total = data.reduce((s, d) => s + d.value, 0);
   const R = 40, cx = 50, cy = 50;
-  let cumAngle = -Math.PI / 2;
-  const slices = data.map(d => {
+  const slices = data.reduce((acc, d) => {
+    const startAngle = acc.length === 0 ? -Math.PI / 2 : acc[acc.length - 1].endAngle;
     const angle = (d.value / total) * 2 * Math.PI;
-    const x1 = cx + R * Math.cos(cumAngle), y1 = cy + R * Math.sin(cumAngle);
-    cumAngle += angle;
-    const x2 = cx + R * Math.cos(cumAngle), y2 = cy + R * Math.sin(cumAngle);
-    return { ...d, x1, y1, x2, y2, large: angle > Math.PI ? 1 : 0 };
-  });
+    const endAngle = startAngle + angle;
+    const x1 = cx + R * Math.cos(startAngle), y1 = cy + R * Math.sin(startAngle);
+    const x2 = cx + R * Math.cos(endAngle), y2 = cy + R * Math.sin(endAngle);
+    acc.push({ ...d, x1, y1, x2, y2, endAngle, large: angle > Math.PI ? 1 : 0 });
+    return acc;
+  }, []);
   return (
     <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
       <svg viewBox="0 0 100 100" style={{ width: '110px', flexShrink: 0 }}>

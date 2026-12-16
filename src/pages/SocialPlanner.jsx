@@ -298,12 +298,12 @@ function PostCard({ post, columns, onEdit, onDelete, onMove }) {
           </span>
         )}
         {post.scheduledDate && (
-          <span style={{ fontSize: '0.7rem', background: '#ede9fe', color: '#7c3aed', padding: '0.15rem 0.5rem', borderRadius: '99px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+          <span style={{ fontSize: '0.7rem', background: 'rgba(139, 92, 246, 0.16)', color: '#c4b5fd', padding: '0.18rem 0.55rem', borderRadius: '99px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
             <Calendar size={10} /> {new Date(post.scheduledDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })}
           </span>
         )}
         {post.notes && (
-          <span style={{ fontSize: '0.7rem', background: '#fef3c7', color: '#92400e', padding: '0.15rem 0.5rem', borderRadius: '99px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+          <span style={{ fontSize: '0.7rem', background: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', padding: '0.18rem 0.55rem', borderRadius: '99px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
             <FileText size={10} /> Notes
           </span>
         )}

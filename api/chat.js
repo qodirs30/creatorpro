@@ -1,8 +1,17 @@
 const fetch = globalThis.fetch;
 
+const ALLOWED_MODELS = new Set([
+  'gemini-2.5-flash',
+  'gemini-2.5-pro',
+  'gemini-2.0-flash',
+  'gemini-1.5-flash',
+  'gemini-1.5-pro',
+]);
+
 export default async function handler(req, res) {
   // CORS Headers
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const allowedOrigin = process.env.ALLOWED_ORIGIN || '*';
+  res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
 
@@ -18,14 +27,18 @@ export default async function handler(req, res) {
   if (typeof body === 'string') {
     try {
       body = JSON.parse(body);
-    } catch (e) {
-      // ignore
+    } catch {
+      return res.status(400).json({ message: 'Invalid JSON body' });
     }
   }
-  const { prompt, model = 'gemini-1.5-flash', contents } = body || {};
+  const { prompt, model = 'gemini-2.5-flash', contents } = body || {};
   if (!prompt && !contents) {
     return res.status(400).json({ message: 'Prompt or contents is required' });
   }
+
+  const safeModel = typeof model === 'string' && ALLOWED_MODELS.has(model)
+    ? model
+    : 'gemini-2.5-flash';
 
   // Ambil semua API keys yang tersedia di Environment Variables
   const keys = [
@@ -50,11 +63,11 @@ export default async function handler(req, res) {
 
   for (let i = 0; i < keys.length; i++) {
     const activeKey = keys[(startIndex + i) % keys.length];
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${activeKey}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${safeModel}:generateContent?key=${activeKey}`;
 
     const payload = {
       contents: contents || [{
-        parts: [{ text: prompt }]
+        parts: [{ text: String(prompt) }]
       }]
     };
 
@@ -66,10 +79,10 @@ export default async function handler(req, res) {
       });
 
       // Jika gagal dan modelnya 2.5/2.0, coba fallback ke gemini-1.5-flash
-      if (!response.ok && (model.includes('2.5') || model.includes('2.0') || model.includes('gemini-2.'))) {
+      if (!response.ok && (safeModel.includes('2.5') || safeModel.includes('2.0') || safeModel.includes('gemini-2.'))) {
         const fallbackModel = 'gemini-1.5-flash';
         const fallbackEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${fallbackModel}:generateContent?key=${activeKey}`;
-        console.warn(`Model ${model} failed on Vercel proxy, attempting fallback to ${fallbackModel}...`);
+        console.warn(`Model ${safeModel} failed on Vercel proxy, attempting fallback to ${fallbackModel}...`);
         
         response = await fetch(fallbackEndpoint, {
           method: 'POST',

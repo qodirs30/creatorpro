@@ -1,10 +1,10 @@
 import { useState, useMemo, useEffect } from 'react';
 import { 
-  TrendingUp, TrendingDown, DollarSign, Plus, Trash2, Edit2, X,
-  Search, Filter, Sparkles, AlertTriangle, Calendar, 
+  DollarSign, Plus, Trash2, Edit2, X,
+  Search, Sparkles, AlertTriangle, 
   HelpCircle, RefreshCw, Wallet, PiggyBank, ArrowDownRight, ArrowUpRight,
-  Coffee, Utensils, ShoppingBag, CreditCard, ChevronRight, ChevronLeft, CalendarDays, 
-  SlidersHorizontal, LayoutDashboard, PlusCircle, CheckCircle, XCircle, Download, Upload, AlertCircle
+  Coffee, Utensils, ShoppingBag, CreditCard, ChevronRight, CalendarDays, 
+  SlidersHorizontal, LayoutDashboard, CheckCircle, XCircle, Download, Upload
 } from 'lucide-react';
 import useAppStore from '../store/useAppStore';
 import { generateContent } from '../utils/ai';
@@ -45,7 +45,6 @@ const renderFormattedAdvice = (text) => {
       const prefix = isNumbered ? trimmed.match(/^\d+\./)[0] : '•';
       const cleanText = trimmed.replace(/^[-*\d.]+\s*/, '').replace(/\*\*(.*?)\*\*/g, '$1');
       
-      const boldRegex = /\*\*(.*?)\*\*/g; // standard regex
       const parts = [];
       let lastIndex = 0;
       let match;
@@ -120,7 +119,6 @@ export default function NeracaKeuangan() {
     deleteDebt,
     wallets = [],
     addWallet,
-    updateWallet,
     deleteWallet,
 
     geminiKey, 
@@ -772,7 +770,7 @@ Tolong berikan ulasan ringkas neraca keuangan saya, roasting tipis jika pengelua
       );
 
       setAiAnalysis(response);
-    } catch (e) {
+    } catch {
       setAiAnalysis('Aduh, Suki lagi pusing ngitungnya. Coba klik tombol analisis lagi ya!');
     } finally {
       setLoadingAi(false);
@@ -868,34 +866,20 @@ Tolong berikan ulasan ringkas neraca keuangan saya, roasting tipis jika pengelua
   // Palet Warna Grafik Kategori
   const catColors = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'];
 
-  // Style helper for segmented control tab bar
-  const getTabStyle = (tabId) => ({
-    padding: '0.65rem 1.25rem',
-    borderRadius: '12px',
-    backgroundColor: activeTab === tabId ? 'var(--primary-light)' : 'transparent',
-    color: activeTab === tabId ? 'var(--primary)' : 'var(--text-secondary)',
-    fontWeight: 600,
-    fontSize: '0.85rem',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.5rem',
-    cursor: 'pointer',
-    transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-    border: 'none',
-  });
-
   const getPillStyle = (active) => ({
-    padding: '0.45rem 1rem',
+    padding: '0.55rem 1.05rem',
+    minHeight: '40px',
     borderRadius: '999px',
     border: '1px solid',
-    borderColor: active ? '#007aff' : '#e5e5ea',
-    backgroundColor: active ? '#007aff' : '#ffffff',
-    color: active ? '#ffffff' : '#1c1c1e',
-    fontSize: '0.78rem',
+    borderColor: active ? 'var(--primary)' : 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: active ? 'rgba(99, 102, 241, 0.22)' : 'rgba(255, 255, 255, 0.04)',
+    color: active ? '#e0e7ff' : '#94a3b8',
+    fontSize: '0.8rem',
     fontWeight: 600,
     cursor: 'pointer',
     transition: 'all 0.2s ease',
-    boxShadow: active ? '0 2px 8px rgba(0, 122, 255, 0.25)' : 'none',
+    boxShadow: active ? '0 2px 12px rgba(99, 102, 241, 0.28)' : 'none',
+    whiteSpace: 'nowrap',
   });
 
   return (

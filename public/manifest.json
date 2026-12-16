@@ -9,33 +9,32 @@
       "purpose": "any"
     },
     {
-      "src": "/pwa-icon-192.jpg",
-      "type": "image/jpeg",
+      "src": "/pwa-icon-192.png",
+      "type": "image/png",
       "sizes": "192x192",
       "purpose": "any"
     },
     {
-      "src": "/pwa-icon-512.jpg",
-      "type": "image/jpeg",
+      "src": "/pwa-icon-512.png",
+      "type": "image/png",
       "sizes": "512x512",
       "purpose": "any"
     },
     {
-      "src": "/pwa-icon-192-maskable.jpg",
-      "type": "image/jpeg",
+      "src": "/pwa-icon-192-maskable.png",
+      "type": "image/png",
       "sizes": "192x192",
       "purpose": "maskable"
     },
     {
-      "src": "/pwa-icon-512-maskable.jpg",
-      "type": "image/jpeg",
+      "src": "/pwa-icon-512-maskable.png",
+      "type": "image/png",
       "sizes": "512x512",
       "purpose": "maskable"
     }
   ],
   "start_url": "/",
-  "background_color": "#09090b",
-  "theme_color": "#4f46e5",
-  "display": "standalone",
-  "orientation": "portrait"
+  "background_color": "#05060a",
+  "theme_color": "#05060a",
+  "display": "standalone"
 }

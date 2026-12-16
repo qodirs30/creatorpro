@@ -2053,15 +2053,15 @@ Tulis laporan ini secara profesional dalam Bahasa Indonesia (kecuali kode teknis
 
               {inspectorError && (
                 <div style={{ 
-                  color: '#dc2626', 
+                  color: '#fca5a5', 
                   fontSize: '0.85rem', 
-                  background: '#fef2f2', 
-                  border: '1px solid #fca5a5', 
+                  background: 'rgba(244, 63, 94, 0.12)', 
+                  border: '1px solid rgba(244, 63, 94, 0.3)', 
                   padding: '0.75rem 1rem', 
-                  borderRadius: '8px',
+                  borderRadius: '10px',
                   marginTop: '0.5rem'
                 }}>
-                  ❌ {inspectorError}
+                  {inspectorError}
                 </div>
               )}
             </div>
@@ -2222,18 +2222,17 @@ Tulis laporan ini secara profesional dalam Bahasa Indonesia (kecuali kode teknis
 
           {/* Analytics Savings Widget */}
           {stats && (
-            <div className="card" style={{ 
-              borderLeft: '5px solid var(--success)', 
-              background: '#ecfdf5',
+            <div className="card card-success" style={{ 
+              borderLeft: '4px solid var(--success)', 
               display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: '1.5rem',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+              gap: '1.25rem',
               alignItems: 'center',
               animation: 'slideUpFade 0.3s ease-out forwards'
             }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                <span style={{ fontSize: '0.75rem', color: '#047857', fontWeight: 600 }}>Tingkat Penghematan</span>
-                <span style={{ fontSize: '1.75rem', fontWeight: 'bold', color: '#065f46', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                <span style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: 600 }}>Tingkat Penghematan</span>
+                <span style={{ fontSize: '1.75rem', fontWeight: 'bold', color: '#6ee7b7', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                   <Zap size={22} fill="var(--warning)" color="var(--warning)" /> {stats.savedPercent}%
                 </span>
               </div>

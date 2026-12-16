@@ -296,7 +296,7 @@ export default function FloatingSuki() {
           try {
             const cleaned = str.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*")|(\/\/.*|\/\*[\s\S]*?\*\/)/g, (m, g) => g ? m : "");
             return JSON.parse(cleaned);
-          } catch (e) {
+          } catch {
             return JSON.parse(str); // Fallback ke parse biasa
           }
         };
@@ -657,135 +657,70 @@ export default function FloatingSuki() {
       {/* Floating Chat Bubble Button */}
       {!isOpen && (
         <button
+          type="button"
           onClick={handleOpenWidget}
-          style={{
-            position: 'fixed',
-            bottom: '24px',
-            right: '24px',
-            width: '60px',
-            height: '60px',
-            borderRadius: '50%',
-            background: 'linear-gradient(135deg, var(--primary), var(--accent))',
-            color: 'white',
-            border: 'none',
-            boxShadow: '0 8px 32px rgba(99, 102, 241, 0.4)',
-            cursor: 'pointer',
-            zIndex: 9999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '1.8rem',
-            transition: 'transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.2s',
-            animation: showAttentionDot ? 'floatingPulse 2s infinite' : undefined,
-          }}
-          onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
-          onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+          className={`suki-fab ${showAttentionDot ? 'suki-fab-pulse' : ''}`}
+          aria-label={`Buka obrolan dengan ${memexCompanion.name}`}
           title={`Mengobrol dengan ${memexCompanion.name}`}
         >
-          <span>{memexCompanion.avatar || '🐱'}</span>
-          
-          {/* Notification Dot */}
-          {showAttentionDot && (
-            <span style={{
-              position: 'absolute',
-              top: '2px',
-              right: '2px',
-              width: '14px',
-              height: '14px',
-              borderRadius: '50%',
-              backgroundColor: '#ef4444',
-              border: '2px solid white',
-            }} />
-          )}
+          <span aria-hidden="true">{memexCompanion.avatar || '🐱'}</span>
+          {showAttentionDot && <span className="suki-attention-dot" aria-hidden="true" />}
         </button>
       )}
 
-      {/* Pop-up Chat Window */}
+      {/* Pop-up Chat Window (Bottom Sheet / Fullscreen on Mobile, Floating Panel on Desktop) */}
       {isOpen && (
         <div
-          style={{
-            position: 'fixed',
-            bottom: '24px',
-            right: '24px',
-            width: '360px',
-            height: '520px',
-            maxHeight: 'calc(100vh - 48px)',
-            maxWidth: 'calc(100vw - 48px)',
-            borderRadius: '20px',
-            background: 'rgba(13, 14, 21, 0.9)',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            boxShadow: '0 12px 40px rgba(0, 0, 0, 0.5)',
-            zIndex: 9999,
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-            fontFamily: "'Outfit', sans-serif",
-            animation: 'slideUpWidget 0.25s cubic-bezier(0.165, 0.84, 0.44, 1) forwards'
-          }}
+          className="suki-chat-panel"
+          role="dialog"
+          aria-label={`Obrolan dengan ${memexCompanion.name}`}
         >
           {/* Chat Header */}
-          <div
-            style={{
-              padding: '1rem',
-              background: 'rgba(255, 255, 255, 0.03)',
-              borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
+          <div className="suki-chat-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <span style={{ fontSize: '1.75rem' }}>{memexCompanion.avatar || '🐱'}</span>
+              <span style={{ fontSize: '1.65rem' }} aria-hidden="true">{memexCompanion.avatar || '🐱'}</span>
               <div>
                 <h4 style={{ margin: 0, color: 'white', fontWeight: 600, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
                   {memexCompanion.name}
-                  {sukiKnowledge?.content && <Sparkles size={12} color="#c084fc" title="Dilengkapi Katalog Toko" />}
+                  {sukiKnowledge?.content && <Sparkles size={13} color="#c084fc" aria-hidden="true" />}
                 </h4>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '1px' }}>
-                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981' }} />
-                  <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Co-Thinker Online</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
+                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981' }} aria-hidden="true" />
+                  <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Co-Thinker Online</span>
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
               {memexChats.length > 0 && (
                 <button
+                  type="button"
                   onClick={handleClearChat}
-                  style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '0.25rem' }}
+                  className="suki-icon-btn"
+                  aria-label="Hapus riwayat obrolan"
                   title="Hapus riwayat obrolan"
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={18} aria-hidden="true" />
                 </button>
               )}
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
-                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '0.25rem' }}
+                className="suki-icon-btn"
+                aria-label="Tutup obrolan"
                 title="Tutup Obrolan"
               >
-                <X size={18} />
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
           </div>
 
           {/* Chat Messages Area */}
-          <div
-            ref={chatContainerRef}
-            style={{
-              flex: 1,
-              overflowY: 'auto',
-              padding: '1rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.75rem',
-            }}
-          >
+          <div ref={chatContainerRef} className="suki-chat-messages">
             {memexChats.length === 0 ? (
-              <div style={{ textAlign: 'center', color: '#94a3b8', padding: '3rem 1rem', fontSize: '0.85rem' }}>
-                <MessageCircle size={36} color="var(--primary)" style={{ opacity: 0.4, marginBottom: '0.75rem', display: 'block', marginLeft: 'auto', marginRight: 'auto' }} />
-                <span>Hai! Gue {memexCompanion.name}.{sukiKnowledge?.content ? ' Katalog laptop toko lo udah gue inget nih!' : ' Ada yang mau diobrolin?'}</span>
+              <div style={{ textAlign: 'center', color: '#94a3b8', padding: '3rem 1rem', fontSize: '0.88rem' }}>
+                <MessageCircle size={36} color="var(--primary)" style={{ opacity: 0.45, marginBottom: '0.75rem', display: 'block', marginLeft: 'auto', marginRight: 'auto' }} aria-hidden="true" />
+                <span>Hai! Gue {memexCompanion.name}.{sukiKnowledge?.content ? ' Katalog toko lo udah gue inget nih!' : ' Ada yang mau diobrolin?'}</span>
               </div>
             ) : (
               memexChats.map(chat => (
@@ -795,69 +730,55 @@ export default function FloatingSuki() {
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: chat.role === 'user' ? 'flex-end' : 'flex-start',
-                    maxWidth: '85%',
+                    maxWidth: '86%',
                     alignSelf: chat.role === 'user' ? 'flex-end' : 'flex-start',
                   }}
                 >
                   <div
                     style={{
-                      padding: '0.65rem 0.85rem',
+                      padding: '0.7rem 0.9rem',
                       borderRadius: chat.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
-                      background: chat.role === 'user' 
-                        ? 'linear-gradient(135deg, var(--primary), var(--accent))' 
+                      background: chat.role === 'user'
+                        ? 'linear-gradient(135deg, var(--primary), var(--accent))'
                         : 'rgba(255, 255, 255, 0.06)',
                       color: 'white',
-                      fontSize: '0.85rem',
-                      lineHeight: 1.45,
-                      boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+                      fontSize: '0.88rem',
+                      lineHeight: 1.5,
                       wordBreak: 'break-word',
-                      border: chat.role === 'user' ? 'none' : '1px solid rgba(255, 255, 255, 0.05)',
+                      border: chat.role === 'user' ? 'none' : '1px solid rgba(255, 255, 255, 0.06)',
                     }}
                   >
                     <MarkdownRenderer text={chat.content} />
                   </div>
-                  <span style={{ fontSize: '0.65rem', color: '#64748b', marginTop: '2px', alignSelf: chat.role === 'user' ? 'flex-end' : 'flex-start' }}>
+                  <span style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '3px', alignSelf: chat.role === 'user' ? 'flex-end' : 'flex-start' }}>
                     {formatChatTime(chat.timestamp)}
                   </span>
                 </div>
               ))
             )}
 
-            {/* AI Typing Loading Indicator */}
             {loadingChat && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', alignSelf: 'flex-start' }}>
                 <div style={{ padding: '0.65rem 0.85rem', borderRadius: '16px 16px 16px 4px', background: 'rgba(255, 255, 255, 0.06)', display: 'flex', gap: '4px', alignItems: 'center' }}>
-                  <span className="dot" style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#94a3b8', animation: 'bounceDot 1.4s infinite ease-in-out' }} />
-                  <span className="dot" style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#94a3b8', animation: 'bounceDot 1.4s infinite ease-in-out 0.2s', animationDelay: '0.2s' }} />
-                  <span className="dot" style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#94a3b8', animation: 'bounceDot 1.4s infinite ease-in-out 0.4s', animationDelay: '0.4s' }} />
+                  <span className="pulsing-dot" />
+                  <span className="pulsing-dot" />
+                  <span className="pulsing-dot" />
                 </div>
               </div>
             )}
           </div>
 
-          {/* Hidden File Input */}
-          <input 
-            type="file" 
-            ref={fileInputRef} 
-            onChange={handleFileChange} 
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileChange}
             style={{ display: 'none' }}
             accept=".txt,.md,.json,.pdf,image/*"
           />
 
-          {/* File Upload Preview */}
           {selectedFile && (
-            <div style={{
-              padding: '0.5rem 1rem',
-              background: 'rgba(255, 255, 255, 0.05)',
-              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              fontSize: '0.8rem',
-              color: '#94a3b8'
-            }}>
+            <div className="suki-file-preview">
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden' }}>
-                <span style={{ fontSize: '1.1rem' }}>📄</span>
                 <span style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '240px' }}>
                   {selectedFile.name}
                 </span>
@@ -869,143 +790,59 @@ export default function FloatingSuki() {
                   setFileDataUrl(null);
                   if (fileInputRef.current) fileInputRef.current.value = '';
                 }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#ef4444',
-                  cursor: 'pointer',
-                  padding: '2px 6px',
-                  fontSize: '0.9rem'
-                }}
+                className="suki-icon-btn"
+                style={{ color: 'var(--danger)' }}
+                aria-label="Hapus lampiran"
               >
-                ✕
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
           )}
 
           {/* Chat Input Bar */}
-          <form
-            onSubmit={handleSendChat}
-            style={{
-              padding: '0.75rem 1rem',
-              background: 'rgba(0, 0, 0, 0.2)',
-              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-              display: 'flex',
-              gap: '0.5rem',
-              alignItems: 'center',
-            }}
-          >
-            {/* File upload button */}
+          <form onSubmit={handleSendChat} className="suki-chat-input-bar">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              style={{
-                background: selectedFile ? '#a855f7' : 'rgba(255, 255, 255, 0.06)',
-                border: 'none',
-                color: selectedFile ? 'white' : '#94a3b8',
-                borderRadius: '50%',
-                width: '36px',
-                height: '36px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-              }}
+              className={`suki-circle-btn ${selectedFile ? 'active-accent' : ''}`}
+              aria-label="Lampirkan dokumen atau foto"
               title="Lampirkan Dokumen/Foto"
             >
-              <Plus size={16} />
+              <Plus size={18} aria-hidden="true" />
             </button>
 
-            {/* Voice input */}
             <button
               type="button"
               onClick={toggleVoiceInput}
-              style={{
-                background: isRecording ? '#ef4444' : 'rgba(255, 255, 255, 0.06)',
-                border: 'none',
-                color: isRecording ? 'white' : '#94a3b8',
-                borderRadius: '50%',
-                width: '36px',
-                height: '36px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-              }}
+              className={`suki-circle-btn ${isRecording ? 'active-danger' : ''}`}
+              aria-label={isRecording ? 'Berhenti merekam' : 'Tulis dengan suara'}
               title={isRecording ? 'Berhenti Merekam' : 'Tulis dengan Suara'}
             >
-              {isRecording ? <MicOff size={16} /> : <Mic size={16} />}
+              {isRecording ? <MicOff size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
             </button>
 
-            {/* Textarea input (Shift+Enter support) */}
             <textarea
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={isRecording ? 'Mendengarkan...' : `Ketik pesan ke ${memexCompanion.name}...`}
+              aria-label={`Ketik pesan ke ${memexCompanion.name}`}
               disabled={loadingChat}
               rows={1}
-              style={{
-                flex: 1,
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                background: 'rgba(255, 255, 255, 0.04)',
-                color: 'white',
-                borderRadius: '18px',
-                padding: '0.5rem 1rem',
-                fontSize: '0.85rem',
-                outline: 'none',
-                transition: 'border-color 0.2s',
-                resize: 'none',
-                height: '36px',
-                fontFamily: 'inherit',
-                lineHeight: '1.4',
-              }}
+              className="suki-textarea"
             />
 
-            {/* Send button */}
             <button
               type="submit"
               disabled={(!chatInput.trim() && !selectedFile) || loadingChat}
-              style={{
-                background: (chatInput.trim() || selectedFile) && !loadingChat 
-                  ? 'linear-gradient(135deg, var(--primary), var(--accent))' 
-                  : 'rgba(255, 255, 255, 0.06)',
-                color: (chatInput.trim() || selectedFile) && !loadingChat ? 'white' : '#64748b',
-                border: 'none',
-                borderRadius: '50%',
-                width: '36px',
-                height: '36px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: (chatInput.trim() || selectedFile) && !loadingChat ? 'pointer' : 'not-allowed',
-                transition: 'all 0.2s',
-              }}
+              className={`suki-circle-btn ${(chatInput.trim() || selectedFile) && !loadingChat ? 'active-primary' : ''}`}
+              aria-label="Kirim pesan"
             >
-              <Send size={16} />
+              <Send size={17} aria-hidden="true" />
             </button>
           </form>
         </div>
       )}
-
-      {/* Global CSS Inject */}
-      <style>{`
-        @keyframes floatingPulse {
-          0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.7); transform: scale(1); }
-          70% { box-shadow: 0 0 0 12px rgba(99, 102, 241, 0); transform: scale(1.05); }
-          100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); transform: scale(1); }
-        }
-        @keyframes slideUpWidget {
-          from { opacity: 0; transform: translateY(20px) scale(0.95); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @keyframes bounceDot {
-          0%, 80%, 100% { transform: scale(0); opacity: 0.5; }
-          40% { transform: scale(1); opacity: 1; }
-        }
-      `}</style>
     </>
   );
 }
